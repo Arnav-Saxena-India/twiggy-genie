@@ -88,8 +88,14 @@ export const updateQtySchema = z.object({ qty });
 
 export const cartItemParamsSchema = z.object({ itemId: z.uuid() });
 
+export const placeOrderSchema = z.object({
+  confirmationId: z.uuid(),
+  confirmHighValue: z.boolean().default(false),
+});
+
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type EvalTokenInput = z.infer<typeof evalTokenSchema>;
 export type SearchInput = z.infer<typeof searchSchema>;
+export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
