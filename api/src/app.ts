@@ -4,6 +4,7 @@ import { authRouter } from "./routes/auth.js";
 import { cartRouter } from "./routes/cart.js";
 import { evalRouter } from "./routes/eval.js";
 import { meRouter } from "./routes/me.js";
+import { ordersRouter } from "./routes/orders.js";
 import { restaurantsRouter } from "./routes/restaurants.js";
 
 export const app = express();
@@ -20,6 +21,7 @@ app.use("/api/me", meRouter);
 app.use("/api/eval", evalRouter);
 app.use("/api/restaurants", restaurantsRouter);
 app.use("/api/cart", cartRouter);
+app.use("/api/orders", ordersRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });
