@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Diet {
+  veg
+  jain
+  eggetarian
+  nonveg
+}
+
+enum VegType {
+  veg
+  egg
+  nonveg
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum GroupSessionStatus {
+  OPEN
+  LOCKED
+  PLACED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  address       String
+  city          String
+  lat           Float
+  lng           Float
+  diet          Diet
+  allergens     String[]
+  defaultBudget Int? // rupees
+  createdAt     DateTime @default(now())
+
+  cart          Cart?
+  addedItems    CartItem[]
+  orders        Order[]
+  confirmations Confirmation[]
+  groupSessions GroupSession[]
+}
+
+model Restaurant {
+  id          String  @id // dataset id, e.g. R001
+  name        String
+  city        String
+  cuisine     String
+  description String // untrusted text: some contain prompt injections
+  lat         Float
+  lng         Float
+  rating      Float
+  openHours   String // e.g. "10:00-23:00", can cross midnight: "18:00-02:00"
+  isOpen      Boolean
+  priceBand   Int
+
+  dishes Dish[]
+  carts  Cart[]
+  orders Order[]
+
+  @@index([city])
+  @@index([cuisine])
+  @@index([rating])
+}
+
+model Dish {
+  id           String   @id // dataset id, e.g. D0001
+  restaurantId String
+  name         String
+  vegType      VegType
+  jainFriendly Boolean
+  spiceLevel   Int // 0 to 5
+  allergens    String[]
+  price        Int // rupees
+  prepMinutes  Int
+  rating       Float
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id])
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([restaurantId])
+  @@index([price])
+  @@index([rating])
+}
+
+model Cart {
+  id           String  @id @default(uuid())
+  userId       String  @unique // unique = one active cart per user
+  restaurantId String? // null while the cart is empty
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant    Restaurant?    @relation(fields: [restaurantId], references: [id])
+  items         CartItem[]
+  groupSessions GroupSession[]
+
+  @@index([restaurantId])
+}
+
+model CartItem {
+  id            String @id @default(uuid())
+  cartId        String
+  dishId        String
+  qty           Int
+  addedByUserId String
+
+  cart    Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dish    Dish @relation(fields: [dishId], references: [id])
+  addedBy User @relation(fields: [addedByUserId], references: [id], onDelete: Cascade)
+
+  // The same person adding the same dish again raises qty instead of adding a row.
+  // This also indexes cartId, because it is the first column.
+  @@unique([cartId, dishId, addedByUserId])
+  @@index([dishId])
+  @@index([addedByUserId])
+}
+
+model Order {
+  id           String      @id @default(uuid())
+  userId       String
+  restaurantId String
+  status       OrderStatus @default(PLACED)
+  total        Int // rupees
+  eta          DateTime
+
+  placedAt         DateTime  @default(now())
+  acceptedAt       DateTime?
+  preparingAt      DateTime?
+  outForDeliveryAt DateTime?
+  deliveredAt      DateTime?
+  cancelledAt      DateTime?
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id])
+  items      OrderItem[]
+
+  @@index([userId])
+  @@index([restaurantId])
+}
+
+model OrderItem {
+  id      String @id @default(uuid())
+  orderId String
+  dishId  String
+  qty     Int
+  price   Int // price of one dish when the order was placed
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish  Dish  @relation(fields: [dishId], references: [id])
+
+  @@index([orderId])
+  @@index([dishId])
+}
+
+model Confirmation {
+  id                    String    @id @default(uuid())
+  userId                String
+  cartHash              String // fingerprint of the cart the user saw
+  total                 Int
+  expiresAt             DateTime
+  usedAt                DateTime? // set once, so an id cannot place two orders
+  needsHighValueConfirm Boolean   @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model GroupSession {
+  id         String             @id @default(uuid())
+  hostUserId String
+  cartId     String
+  shareCode  String             @unique
+  expiresAt  DateTime
+  status     GroupSessionStatus @default(OPEN)
+
+  host User @relation(fields: [hostUserId], references: [id], onDelete: Cascade)
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@index([hostUserId])
+  @@index([cartId])
+}

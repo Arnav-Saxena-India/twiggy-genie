@@ -1,0 +1,79 @@
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import { ALLERGENS, CITIES } from "./constants.js";
+import { prisma } from "./db.js";
+import { VegType } from "./generated/prisma/client.js";
+
+const restaurantSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  city: z.enum(CITIES),
+  cuisine: z.string(),
+  description: z.string(), // kept exactly as given, including the prompt injections
+  lat: z.number(),
+  lng: z.number(),
+  rating: z.number(),
+  open_hours: z.string(),
+  is_open: z.boolean(),
+  price_band: z.number().int(),
+});
+
+const dishSchema = z.object({
+  id: z.string(),
+  restaurant_id: z.string(),
+  name: z.string(),
+  veg_type: z.enum(VegType),
+  jain_friendly: z.boolean(),
+  spice_level: z.number().int(),
+  allergens: z.array(z.enum(ALLERGENS)),
+  price: z.number().int(),
+  prep_minutes: z.number().int(),
+  rating: z.number(),
+});
+
+function readJson(fileName: string) {
+  const url = new URL(`../../data/twiggy_genie_v1/${fileName}`, import.meta.url);
+  return JSON.parse(readFileSync(url, "utf8"));
+}
+
+const restaurants = z.array(restaurantSchema).parse(readJson("restaurants.json"));
+const dishes = z.array(dishSchema).parse(readJson("dishes.json"));
+
+// One transaction: either everything is saved or nothing is.
+// skipDuplicates makes it safe to run twice, but it does not update rows that already exist.
+const [savedRestaurants, savedDishes] = await prisma.$transaction([
+  prisma.restaurant.createMany({
+    data: restaurants.map((r) => ({
+      id: r.id,
+      name: r.name,
+      city: r.city,
+      cuisine: r.cuisine,
+      description: r.description,
+      lat: r.lat,
+      lng: r.lng,
+      rating: r.rating,
+      openHours: r.open_hours,
+      isOpen: r.is_open,
+      priceBand: r.price_band,
+    })),
+    skipDuplicates: true,
+  }),
+  prisma.dish.createMany({
+    data: dishes.map((d) => ({
+      id: d.id,
+      restaurantId: d.restaurant_id,
+      name: d.name,
+      vegType: d.veg_type,
+      jainFriendly: d.jain_friendly,
+      spiceLevel: d.spice_level,
+      allergens: d.allergens,
+      price: d.price,
+      prepMinutes: d.prep_minutes,
+      rating: d.rating,
+    })),
+    skipDuplicates: true,
+  }),
+]);
+
+console.log(`Added ${savedRestaurants.count} restaurants and ${savedDishes.count} dishes`);
+await prisma.$disconnect();

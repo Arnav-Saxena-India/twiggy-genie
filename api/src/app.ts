@@ -1,0 +1,23 @@
+import express from "express";
+import { errorHandler } from "./errors.js";
+import { authRouter } from "./routes/auth.js";
+import { evalRouter } from "./routes/eval.js";
+import { meRouter } from "./routes/me.js";
+
+export const app = express();
+
+app.use(express.json());
+
+// Does not touch the database: Render calls this often, which would stop Neon from sleeping.
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.use("/api/auth", authRouter);
+app.use("/api/me", meRouter);
+app.use("/api/eval", evalRouter);
+
+app.use((_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+app.use(errorHandler);

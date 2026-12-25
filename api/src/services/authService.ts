@@ -1,0 +1,78 @@
+import { randomUUID } from "node:crypto";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { z } from "zod";
+import { config } from "../config.js";
+import { CITY_CENTRES } from "../constants.js";
+import { prisma } from "../db.js";
+import { AppError } from "../errors.js";
+import { Prisma } from "../generated/prisma/client.js";
+import type { EvalTokenInput, LoginInput, SignupInput } from "../schemas.js";
+
+const tokenPayloadSchema = z.object({ sub: z.string() });
+
+function createToken(userId: string) {
+  return jwt.sign({}, config.JWT_SECRET, { subject: userId, expiresIn: "7d" });
+}
+
+export async function signup(input: SignupInput) {
+  const { password, location, ...profile } = input;
+  const { lat, lng } = location ?? CITY_CENTRES[input.city];
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  try {
+    const user = await prisma.user.create({ data: { ...profile, lat, lng, passwordHash } });
+    return { token: createToken(user.id), user };
+  } catch (err) {
+    // P2002 = unique constraint failed, and email is the only unique field here.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new AppError(409, "Email is already registered");
+    }
+    throw err;
+  }
+}
+
+export async function login(input: LoginInput) {
+  const found = await prisma.user.findUnique({
+    where: { email: input.email },
+    omit: { passwordHash: false },
+  });
+  // Same message for both cases, so the reply does not reveal which emails exist.
+  if (!found || !(await bcrypt.compare(input.password, found.passwordHash))) {
+    throw new AppError(401, "Wrong email or password");
+  }
+  const { passwordHash, ...user } = found;
+  return { token: createToken(user.id), user };
+}
+
+// Creates a fresh user for the contest's automated tests.
+export async function createEvalToken(input: EvalTokenInput) {
+  const { token } = await signup({
+    email: `eval-${randomUUID()}@example.com`,
+    password: randomUUID(),
+    name: "Eval User",
+    address: `City centre, ${input.city}`,
+    city: input.city,
+    diet: input.diet,
+    allergens: input.allergens,
+    defaultBudget: input.budget,
+  });
+  return { token };
+}
+
+// Used by the REST middleware now and by the MCP server later.
+export async function getUserFromToken(token: string) {
+  let userId: string;
+  try {
+    const payload = jwt.verify(token, config.JWT_SECRET, { algorithms: ["HS256"] });
+    userId = tokenPayloadSchema.parse(payload).sub;
+  } catch {
+    throw new AppError(401, "Invalid or expired token");
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError(401, "Invalid or expired token");
+  return user;
+}
+
+export type AuthUser = Awaited<ReturnType<typeof getUserFromToken>>;
