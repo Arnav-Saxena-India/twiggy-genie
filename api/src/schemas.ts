@@ -63,7 +63,18 @@ export const evalTokenSchema = z.object({
   budget: budget.nullish(),
 });
 
+// Query strings arrive as text, so numbers and booleans are converted here.
+export const searchSchema = z.object({
+  city: city.optional(),
+  cuisine: z.string().trim().min(1).max(50).optional(),
+  vegOnly: z.stringbool().optional(),
+  maxPrice: z.coerce.number().positive().optional(),
+  minRating: z.coerce.number().min(0).max(5).optional(),
+  maxEta: z.coerce.number().positive().optional(),
+});
+
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type EvalTokenInput = z.infer<typeof evalTokenSchema>;
+export type SearchInput = z.infer<typeof searchSchema>;
