@@ -73,6 +73,21 @@ export const searchSchema = z.object({
   maxEta: z.coerce.number().positive().optional(),
 });
 
+export const menuParamsSchema = z.object({
+  restaurantId: z.string().regex(/^R\d+$/, "Must look like R001"),
+});
+
+const qty = z.number().int().min(1).max(50);
+
+export const addToCartSchema = z.object({
+  dishId: z.string().regex(/^D\d+$/, "Must look like D0001"),
+  qty: qty.default(1),
+});
+
+export const updateQtySchema = z.object({ qty });
+
+export const cartItemParamsSchema = z.object({ itemId: z.uuid() });
+
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

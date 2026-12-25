@@ -1,4 +1,5 @@
 import { prisma } from "../db.js";
+import { AppError } from "../errors.js";
 import type { SearchInput } from "../schemas.js";
 import type { AuthUser } from "./authService.js";
 import { etaMinutes } from "./eta.js";
@@ -35,4 +36,13 @@ export async function searchRestaurants(user: AuthUser, filters: SearchInput) {
 
   const { maxEta } = filters;
   return maxEta === undefined ? results : results.filter((r) => r.etaMinutes <= maxEta);
+}
+
+export async function getMenu(restaurantId: string) {
+  const restaurant = await prisma.restaurant.findUnique({
+    where: { id: restaurantId },
+    include: { dishes: { orderBy: { id: "asc" } } },
+  });
+  if (!restaurant) throw new AppError(404, "Restaurant not found");
+  return { ...restaurant, isOpen: isOpenAt(restaurant, new Date()) };
 }
