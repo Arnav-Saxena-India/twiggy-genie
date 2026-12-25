@@ -7,7 +7,7 @@ import { isOpenAt } from "./openingHours.js";
 
 const DELIVERY_FEE = 30; // rupees, the same for every order
 
-function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restaurant }) {
+export function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restaurant }) {
   if (!isOpenAt(dish.restaurant, new Date())) {
     throw new AppError(409, `${dish.restaurant.name} is closed right now`);
   }
@@ -17,20 +17,23 @@ function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restaurant })
 
 // Makes other changes to this cart wait until the transaction ends. Without it, two requests
 // at the same moment could put dishes from two restaurants in one cart.
-async function lockCart(tx: Prisma.TransactionClient, userId: string) {
+export async function lockCart(tx: Prisma.TransactionClient, userId: string) {
   await tx.$queryRaw`SELECT id FROM "Cart" WHERE "userId" = ${userId} FOR UPDATE`;
 }
 
-export async function viewCart(user: AuthUser) {
-  const cart = await prisma.cart.findUnique({
-    where: { userId: user.id },
-    include: {
-      restaurant: { select: { id: true, name: true } },
-      items: { include: { dish: true }, orderBy: { id: "asc" } },
-    },
+// Pass a transaction as db to read the cart as part of that transaction.
+export function getCartItems(db: Pick<typeof prisma, "cartItem">, userId: string) {
+  return db.cartItem.findMany({
+    where: { cart: { userId } },
+    include: { dish: { include: { restaurant: true } } },
+    orderBy: { id: "asc" },
   });
+}
 
-  const items = (cart?.items ?? []).map((item) => ({
+export type CartItemWithDish = Awaited<ReturnType<typeof getCartItems>>[number];
+
+export function describeCart(cartItems: CartItemWithDish[]) {
+  const items = cartItems.map((item) => ({
     id: item.id,
     dishId: item.dishId,
     name: item.dish.name,
@@ -40,14 +43,20 @@ export async function viewCart(user: AuthUser) {
   }));
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
   const deliveryFee = items.length > 0 ? DELIVERY_FEE : 0;
+  // Every item is from the same restaurant, so the first one tells us which.
+  const restaurant = cartItems[0]?.dish.restaurant;
 
   return {
-    restaurant: cart?.restaurant ?? null,
+    restaurant: restaurant ? { id: restaurant.id, name: restaurant.name } : null,
     items,
     subtotal,
     deliveryFee,
     total: subtotal + deliveryFee,
   };
+}
+
+export async function viewCart(user: AuthUser) {
+  return describeCart(await getCartItems(prisma, user.id));
 }
 
 export async function addToCart(user: AuthUser, dishId: string, qty: number) {
