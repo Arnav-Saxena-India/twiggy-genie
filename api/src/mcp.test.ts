@@ -141,6 +141,25 @@ test("guardrails come back as errors the model can explain", async () => {
   assert.equal(second.data.total, 2088);
 });
 
+test("allergens mentioned in chat are checked too, also in Hindi", async () => {
+  const { call } = await connect(["tree_nut"]);
+  const lemonRice = { dish_id: "D0031" }; // has peanut, which is not in this profile
+  const avoid = { avoid_allergens: ["Moongfali"] };
+
+  assert.match((await call("add_to_cart", { ...lemonRice, ...avoid })).text, /contains peanut/);
+  const { dishes } = (await call("get_menu", { restaurant_id: "R002", ...avoid })).data;
+  const reason = (id: string) => dishes.find((d: { id: string }) => d.id === id).not_allowed_reason;
+  assert.match(reason("D0031"), /peanut/);
+  assert.match(reason("D0033"), /tree_nut/); // the profile still counts
+
+  // already in the cart when the user mentions it
+  await call("add_to_cart", lemonRice);
+  assert.match((await call("preview_order", avoid)).text, /contains peanut/);
+
+  const unknown = await call("add_to_cart", { ...lemonRice, avoid_allergens: ["banana"] });
+  assert.equal(unknown.isError, true);
+});
+
 test("place_order without a preview fails", async () => {
   const { call } = await connect();
   await call("add_to_cart", { dish_id: "D0001" });
