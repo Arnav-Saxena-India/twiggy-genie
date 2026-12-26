@@ -5,7 +5,7 @@ import type { AuthUser } from "./authService.js";
 import { whyUnsafe } from "./guardrails.js";
 import { isOpenAt } from "./openingHours.js";
 
-const DELIVERY_FEE = 30; // rupees, flat
+export const DELIVERY_FEE = 30; // rupees, flat
 
 export function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restaurant }) {
   if (!isOpenAt(dish.restaurant, new Date())) {
