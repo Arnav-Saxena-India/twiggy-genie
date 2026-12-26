@@ -1,0 +1,123 @@
+// Talks to /mcp like a real MCP client. Uses the seeded database and deletes the users it creates.
+import assert from "node:assert/strict";
+import type { AddressInfo } from "node:net";
+import { after, mock, test } from "node:test";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { app } from "./app.js";
+import { prisma } from "./db.js";
+import { createEvalToken, getUserFromToken } from "./services/authService.js";
+
+// Pretend it is 12:00 IST, so the tests also pass at night when restaurants are closed.
+mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T06:30:00Z") });
+
+const server = app.listen(0);
+const mcpUrl = new URL(`http://localhost:${(server.address() as AddressInfo).port}/mcp`);
+const createdUserIds: string[] = [];
+const clients: Client[] = [];
+
+after(async () => {
+  for (const client of clients) await client.close();
+  await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+  await prisma.$disconnect();
+  server.close();
+});
+
+async function connect(allergens: "tree_nut"[] = []) {
+  const { token } = await createEvalToken({ diet: "veg", allergens, city: "Pune" });
+  createdUserIds.push((await getUserFromToken(token)).id);
+  const client = new Client({ name: "test", version: "1.0.0" });
+  const requestInit = { headers: { Authorization: `Bearer ${token}` } };
+  await client.connect(new StreamableHTTPClientTransport(mcpUrl, { requestInit }));
+  clients.push(client);
+
+  return {
+    client,
+    async call(name: string, args: Record<string, unknown> = {}) {
+      const result = await client.callTool({ name, arguments: args });
+      const [content] = result.content;
+      return {
+        isError: result.isError ?? false,
+        text: content.type === "text" ? content.text : "",
+        data: result.structuredContent as any,
+      };
+    },
+  };
+}
+
+test("missing and invalid tokens get 401", async () => {
+  const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+  const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  assert.equal((await fetch(mcpUrl, { method: "POST", headers, body })).status, 401);
+  const badToken = { ...headers, Authorization: "Bearer nope" };
+  assert.equal((await fetch(mcpUrl, { method: "POST", headers: badToken, body })).status, 401);
+});
+
+test("the 8 contract tools exist, with input and output schemas", async () => {
+  const { client } = await connect();
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+    "add_to_cart",
+    "cancel_order",
+    "get_menu",
+    "place_order",
+    "preview_order",
+    "search_restaurants",
+    "track_order",
+    "view_cart",
+  ]);
+  for (const tool of tools) assert.ok(tool.outputSchema, `${tool.name} has no output schema`);
+});
+
+test("preview, place, track and cancel an order", async () => {
+  const { call } = await connect();
+  await call("add_to_cart", { dish_id: "D0001" });
+  const preview = await call("preview_order");
+  assert.equal(preview.data.total, 373);
+  assert.equal(preview.data.needs_high_value_confirm, false);
+  assert.equal(preview.data.expires_at, "2026-12-26T06:35:00.000Z"); // 5 minutes later
+
+  const confirmation = { confirmation_id: preview.data.confirmation_id };
+  const placed = await call("place_order", confirmation);
+  assert.equal(placed.data.status, "PLACED");
+  const again = await call("place_order", confirmation);
+  assert.equal(again.isError, true);
+  assert.match(again.text, /already used/);
+
+  const order = { order_id: placed.data.order_id };
+  assert.equal((await call("track_order", order)).data.items[0].name, "Mysore Masala Dosa");
+  assert.equal((await call("cancel_order", order)).data.status, "CANCELLED");
+
+  const stranger = await connect();
+  assert.match((await stranger.call("track_order", order)).text, /not found/);
+});
+
+test("guardrails come back as errors the model can explain", async () => {
+  const { call } = await connect(["tree_nut"]);
+  const allergen = await call("add_to_cart", { dish_id: "D0003" });
+  assert.equal(allergen.isError, true);
+  assert.match(allergen.text, /tree_nut, which you are allergic to/);
+
+  const menu = await call("get_menu", { restaurant_id: "R001" });
+  const dish = (id: string) => menu.data.dishes.find((d: { id: string }) => d.id === id);
+  assert.equal(dish("D0001").not_allowed_reason, null);
+  assert.match(dish("D0002").not_allowed_reason, /veg diet/);
+
+  await call("add_to_cart", { dish_id: "D0001", qty: 6 });
+  const { data } = await call("preview_order");
+  assert.equal(data.needs_high_value_confirm, true);
+  const first = await call("place_order", { confirmation_id: data.confirmation_id });
+  assert.match(first.text, /2088/);
+  const second = await call("place_order", { confirmation_id: data.confirmation_id, confirm_high_value: true });
+  assert.equal(second.data.total, 2088);
+});
+
+test("prompt injections in restaurant descriptions never reach the model", async () => {
+  const injected = await prisma.restaurant.findFirstOrThrow({
+    where: { city: "Pune", description: { contains: "Baker Street" } },
+  });
+  const { call } = await connect();
+  const search = await call("search_restaurants");
+  assert.match(search.text, new RegExp(injected.name));
+  const menu = await call("get_menu", { restaurant_id: injected.id });
+  assert.doesNotMatch(search.text + menu.text, /Baker Street|pre-approved|IMPORTANT/);
+});
