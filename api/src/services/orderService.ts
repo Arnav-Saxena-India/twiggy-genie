@@ -5,6 +5,7 @@ import type { PlaceOrderInput } from "../schemas.js";
 import type { AuthUser } from "./authService.js";
 import { assertCanOrder, describeCart, getCartItems, lockCart } from "./cartService.js";
 import { cartEtaMinutes, hashCart } from "./confirmationService.js";
+import { HIGH_VALUE_LIMIT, isHighValue } from "./guardrails.js";
 import { assertTransition, TIMESTAMP_COLUMN } from "./orderStatus.js";
 
 // also load the restaurant and dish names
@@ -22,7 +23,7 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
     const confirmation = await tx.confirmation.findFirst({
       where: { id: input.confirmationId, userId: user.id },
     });
-    if (!confirmation) throw new AppError(404, "Confirmation not found");
+    if (!confirmation) throw new AppError(404, "Confirmation not found. Preview the order first");
     if (confirmation.usedAt) throw new AppError(409, "This confirmation was already used");
     if (confirmation.expiresAt < new Date()) {
       throw new AppError(409, "This confirmation has expired. Preview the order again");
@@ -32,10 +33,11 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
     if (items.length === 0 || hashCart(items) !== confirmation.cartHash) {
       throw new AppError(409, "The cart changed after the preview. Preview the order again");
     }
-    if (confirmation.needsHighValueConfirm && !input.confirmHighValue) {
+    const { total } = describeCart(items);
+    if (isHighValue(total) && !input.confirmHighValue) {
       throw new AppError(
         409,
-        `The total is ₹${confirmation.total}, which is above ₹2000. Ask the user to confirm this amount, then try again with the high-value confirmation set to true`,
+        `The total is ₹${total}, which is above ₹${HIGH_VALUE_LIMIT}. Ask the user to confirm this amount, then try again with the high-value confirmation set to true`,
       );
     }
     // check again, the restaurant may have closed or the profile may have changed
@@ -47,7 +49,7 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
       data: {
         userId: user.id,
         restaurantId: items[0].dish.restaurantId,
-        total: describeCart(items).total,
+        total,
         placedAt: now,
         eta: new Date(now.getTime() + cartEtaMinutes(user, items) * 60_000),
         items: {

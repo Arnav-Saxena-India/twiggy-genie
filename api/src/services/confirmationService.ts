@@ -4,8 +4,8 @@ import { AppError } from "../errors.js";
 import type { AuthUser } from "./authService.js";
 import { assertCanOrder, type CartItemWithDish, describeCart, getCartItems } from "./cartService.js";
 import { etaMinutes } from "./eta.js";
+import { isHighValue, isOverBudget } from "./guardrails.js";
 
-const HIGH_VALUE_LIMIT = 2000; // rupees
 const CONFIRMATION_MINUTES = 5;
 
 // If a dish, qty or price changes, the hash changes.
@@ -33,7 +33,7 @@ export async function previewOrder(user: AuthUser) {
       cartHash: hashCart(items),
       total: cart.total,
       expiresAt: new Date(Date.now() + CONFIRMATION_MINUTES * 60_000),
-      needsHighValueConfirm: cart.total > HIGH_VALUE_LIMIT,
+      needsHighValueConfirm: isHighValue(cart.total),
     },
   });
 
@@ -41,7 +41,7 @@ export async function previewOrder(user: AuthUser) {
     confirmationId: confirmation.id,
     expiresAt: confirmation.expiresAt,
     needsHighValueConfirm: confirmation.needsHighValueConfirm,
-    overBudget: user.defaultBudget !== null && cart.total > user.defaultBudget,
+    overBudget: isOverBudget(cart.total, user.defaultBudget),
     etaMinutes: cartEtaMinutes(user, items),
     deliveryAddress: user.address,
     cart,
