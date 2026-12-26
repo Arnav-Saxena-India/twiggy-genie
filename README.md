@@ -33,7 +33,10 @@ The important rules are checked in code, so it doesn't matter what the model tri
 - You can't add or order a dish that has your allergen or breaks your diet.
 - `place_order` only works with a `confirmation_id` from `preview_order`. The id works once, expires in 5 minutes, and stops working if the cart changes.
 - Orders above ₹2000 also need `confirm_high_value: true`.
-- Some restaurant descriptions in the dataset have prompt injections in them, so descriptions are never sent to the model.
+- Some restaurant descriptions in the dataset have prompt injections in them. Descriptions only go out inside an `untrusted_text` field, and if one looks like an instruction it is replaced with the warning "suspicious text ignored".
+- If the total is over your budget, the preview says so.
+
+Allergens can be written in different ways ("peanuts", "groundnut", "moongfali"). All of these checks are in `api/src/services/guardrails.ts`.
 
 ## Trying it out
 
