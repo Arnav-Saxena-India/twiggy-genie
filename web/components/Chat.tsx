@@ -4,17 +4,26 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart } from "ai";
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { pendingPreview } from "../lib/pendingPreview";
+import { speak, stopSpeaking } from "../lib/speech";
 import { CartPanel } from "./CartPanel";
 import { OrderTracker } from "./OrderTracker";
+import { PreviewCard } from "./PreviewCard";
 import { ToolCard } from "./ToolCard";
+import { VoiceControls } from "./VoiceControls";
 
 const CART_TOOLS = ["add_to_cart", "remove_from_cart", "view_cart", "preview_order", "place_order"];
 const IDEAS = ["Something spicy under ₹300", "A light lunch, no onion", "My usual"];
 
-export function Chat() {
+export function Chat({ voice }: { voice: boolean }) {
+  const [readAloud, setReadAloud] = useState(true);
   const [input, setInput] = useState("");
   const { messages, sendMessage, status, stop, error } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
+    onFinish: ({ message, isAbort, isError }) => {
+      if (!voice || !readAloud || isAbort || isError) return;
+      speak(message.parts.map((part) => (part.type === "text" ? part.text : "")).join("\n"));
+    },
   });
   const busy = status === "submitted" || status === "streaming";
   const end = useRef<HTMLDivElement>(null);
@@ -22,6 +31,8 @@ export function Chat() {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages]);
+
+  const preview = pendingPreview(messages);
 
   // goes up every time a cart tool finishes, which makes the bill load again
   const finishedCartTools = messages
@@ -31,6 +42,7 @@ export function Chat() {
 
   function send(text: string) {
     if (busy || !text.trim()) return;
+    if (voice) stopSpeaking();
     sendMessage({ text });
     setInput("");
   }
@@ -88,6 +100,19 @@ export function Chat() {
           <div ref={end} />
         </div>
 
+        {preview && <PreviewCard preview={preview} />}
+        {voice && (
+          <VoiceControls
+            busy={busy}
+            readAloud={readAloud}
+            onReadAloudChange={(on) => {
+              setReadAloud(on);
+              if (!on) stopSpeaking();
+            }}
+            onHear={setInput}
+            onDone={send}
+          />
+        )}
         <form className="ask" onSubmit={submit}>
           <input
             aria-label="Message to Genie"

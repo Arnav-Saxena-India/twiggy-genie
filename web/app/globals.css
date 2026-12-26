@@ -254,6 +254,38 @@ nav {
   font-weight: 600;
 }
 
+.preview {
+  max-height: 35dvh;
+  overflow-y: auto;
+  margin: 0.5rem 0.25rem 0;
+  padding: 0.75rem;
+  border: 2px solid var(--carbon);
+  border-radius: 4px;
+  background: white;
+}
+
+.preview h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.preview p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0.25rem 0;
+}
+
+.voice [aria-pressed="true"] {
+  background: #a3123a;
+}
+
 .ask {
   display: flex;
   gap: 0.5rem;
