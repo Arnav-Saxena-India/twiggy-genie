@@ -9,6 +9,8 @@ services:
     runtime: node
     plan: free
     region: singapore
+    # Deploy only after GitHub Actions passes.
+    autoDeployTrigger: checksPass
     # --include=dev because the build needs TypeScript and Prisma's type packages.
     buildCommand: npm ci --include=dev && npm run build -w api && npm run db:deploy -w api
     startCommand: npm start -w api
