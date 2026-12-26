@@ -1,4 +1,5 @@
-import { API_URL, getToken } from "../../../../lib/session";
+import { API_URL } from "../../../../lib/api";
+import { getToken } from "../../../../lib/session";
 
 export const maxDuration = 300; // the order events stream stays open
 

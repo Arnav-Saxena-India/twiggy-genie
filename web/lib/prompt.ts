@@ -1,4 +1,4 @@
-type Profile = { diet: string; allergens: string[]; city: string; defaultBudget: number | null };
+export type Profile = { diet: string; allergens: string[]; city: string; defaultBudget: number | null };
 
 const HINGLISH = `
 Hinglish
@@ -26,6 +26,7 @@ The user: ${diet} diet, allergic to: ${allergens.join(", ") || "nothing"}, city:
 
 Finding food
 - Use search_restaurants and then get_menu. Never make up restaurants, dishes, prices or times.
+- Only order from restaurants in the user's city. If nothing there fits, say so.
 - Only suggest open restaurants, and only dishes whose not_allowed_reason is null.
 - If the user gives a price limit, it covers the whole order including the delivery fee.
 - If they ask for "the usual" or don't know what to eat, call get_usual. If it returns something, offer it like "Your usual from X?".

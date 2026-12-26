@@ -1,4 +1,5 @@
-import { API_URL, saveToken } from "../../../../lib/session";
+import { API_URL } from "../../../../lib/api";
+import { saveToken } from "../../../../lib/session";
 
 const PATHS: Record<string, string> = {
   login: "auth/login",
