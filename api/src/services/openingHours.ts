@@ -1,8 +1,11 @@
+import { config } from "../config.js";
+
 type Hours = { isOpen: boolean; openHours: string };
 
-// The dataset's isOpen flag means "taking orders at all". The hours are in Indian time (IST).
+// isOpen in the dataset is a master switch, the hours only matter if it is true. Hours are IST.
 export function isOpenAt(restaurant: Hours, now: Date) {
   if (!restaurant.isOpen) return false;
+  if (!config.ENFORCE_OPENING_HOURS) return true;
 
   const [open, close] = restaurant.openHours.split("-");
   const time = now.toLocaleTimeString("en-GB", {
@@ -11,7 +14,7 @@ export function isOpenAt(restaurant: Hours, now: Date) {
     minute: "2-digit",
   });
 
-  // "HH:MM" strings sort in time order, so they can be compared directly.
+  // "HH:MM" strings compare correctly as plain text
   const crossesMidnight = close < open; // e.g. 18:00-02:00
   if (crossesMidnight) return time >= open || time < close;
   return time >= open && time < close;
