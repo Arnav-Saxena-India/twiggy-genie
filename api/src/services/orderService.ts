@@ -7,6 +7,12 @@ import { assertCanOrder, describeCart, getCartItems, lockCart } from "./cartServ
 import { cartEtaMinutes, hashCart } from "./confirmationService.js";
 import { assertTransition, TIMESTAMP_COLUMN } from "./orderStatus.js";
 
+// What callers see with an order: the restaurant's name and each dish's name.
+const orderDetails = {
+  restaurant: { select: { id: true, name: true } },
+  items: { include: { dish: { select: { name: true } } } },
+} as const;
+
 // Turns the cart into an order, but only if it is still the cart the user confirmed.
 export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
   return prisma.$transaction(async (tx) => {
@@ -29,7 +35,7 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
     if (confirmation.needsHighValueConfirm && !input.confirmHighValue) {
       throw new AppError(
         409,
-        `The total is ₹${confirmation.total}. Ask the user to confirm again, then send confirmHighValue: true`,
+        `The total is ₹${confirmation.total}, which is above ₹2000. Ask the user to confirm this amount, then try again with the high-value confirmation set to true`,
       );
     }
     // Checked again because the restaurant may have closed or the profile may have changed.
@@ -48,7 +54,7 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
           create: items.map((item) => ({ dishId: item.dishId, qty: item.qty, price: item.dish.price })),
         },
       },
-      include: { items: true },
+      include: orderDetails,
     });
 
     // Delete exactly the items that were ordered, then free the cart for any restaurant.
@@ -72,10 +78,7 @@ export async function trackOrder(user: AuthUser, orderId: string) {
   // Matching on userId means another user's order is simply not found.
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: user.id },
-    include: {
-      restaurant: { select: { id: true, name: true } },
-      items: { include: { dish: { select: { name: true } } } },
-    },
+    include: orderDetails,
   });
   if (!order) throw new AppError(404, "Order not found");
   return order;
