@@ -67,3 +67,24 @@ export async function changeStatus(orderId: string, from: OrderStatus, to: Order
   });
   return updated.count === 1;
 }
+
+export async function trackOrder(user: AuthUser, orderId: string) {
+  // Matching on userId means another user's order is simply not found.
+  const order = await prisma.order.findFirst({
+    where: { id: orderId, userId: user.id },
+    include: {
+      restaurant: { select: { id: true, name: true } },
+      items: { include: { dish: { select: { name: true } } } },
+    },
+  });
+  if (!order) throw new AppError(404, "Order not found");
+  return order;
+}
+
+// The state machine only allows this from PLACED or ACCEPTED.
+export async function cancelOrder(user: AuthUser, orderId: string) {
+  const order = await trackOrder(user, orderId);
+  const cancelled = await changeStatus(order.id, order.status, "CANCELLED", new Date());
+  if (!cancelled) throw new AppError(409, "The order status just changed. Try again");
+  return trackOrder(user, orderId);
+}
