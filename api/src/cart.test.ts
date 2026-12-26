@@ -35,7 +35,7 @@ test("cart totals, quantity and removal", async () => {
   assert.equal(updated.subtotal, 1029);
 
   const empty = await removeItem(user, cart.items[0].id);
-  assert.deepEqual(empty, { restaurant: null, items: [], subtotal: 0, deliveryFee: 0, total: 0 });
+  assert.deepEqual(empty, { restaurant: null, items: [], subtotal: 0, deliveryFee: 0, total: 0, split: [] });
 });
 
 test("unsafe dishes and closed restaurants are rejected", async () => {

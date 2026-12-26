@@ -15,22 +15,52 @@ export function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restau
   if (problem) throw new AppError(409, problem);
 }
 
+// In a group order each item has to be fine for the person who added it, not for the host.
+export function assertItemAllowed(cartOwner: AuthUser, item: CartItemWithDish) {
+  if (item.addedByUserId === cartOwner.id) return assertCanOrder(cartOwner, item.dish);
+  if (whyUnsafe(item.addedBy, item.dish)) {
+    throw new AppError(409, `${item.dish.name} no longer fits the food rules of the friend who added it. Remove it first`);
+  }
+  assertCanOrder(item.addedBy, item.dish); // still checks if the restaurant is open
+}
+
 // Locks the cart row until the transaction ends. Without this, two requests at the same
 // time could mix two restaurants in one cart.
 export async function lockCart(tx: Prisma.TransactionClient, userId: string) {
   await tx.$queryRaw`SELECT id FROM "Cart" WHERE "userId" = ${userId} FOR UPDATE`;
 }
 
+const cartItemDetails = {
+  dish: { include: { restaurant: true } },
+  addedBy: true,
+  cart: { select: { userId: true } },
+} as const;
+
 // db can be prisma or a transaction
 export function getCartItems(db: Pick<typeof prisma, "cartItem">, userId: string) {
   return db.cartItem.findMany({
     where: { cart: { userId } },
-    include: { dish: { include: { restaurant: true } } },
+    include: cartItemDetails,
     orderBy: { id: "asc" },
   });
 }
 
 export type CartItemWithDish = Awaited<ReturnType<typeof getCartItems>>[number];
+
+export type BillShare = { name: string; subtotal: number; delivery: number; total: number };
+
+// What each person pays. Delivery is shared equally, leftover rupees go to the first person.
+export function splitBill(cartItems: CartItemWithDish[], deliveryFee: number): BillShare[] {
+  const people = [...new Set(cartItems.map((item) => item.addedByUserId))];
+  const share = Math.floor(deliveryFee / people.length);
+
+  return people.map((userId, index) => {
+    const items = cartItems.filter((item) => item.addedByUserId === userId);
+    const subtotal = items.reduce((sum, item) => sum + item.dish.price * item.qty, 0);
+    const delivery = index === 0 ? deliveryFee - share * (people.length - 1) : share;
+    return { name: items[0].addedBy.name, subtotal, delivery, total: subtotal + delivery };
+  });
+}
 
 export function describeCart(cartItems: CartItemWithDish[]) {
   const items = cartItems.map((item) => ({
@@ -41,6 +71,8 @@ export function describeCart(cartItems: CartItemWithDish[]) {
     price: item.dish.price,
     qty: item.qty,
     lineTotal: item.dish.price * item.qty,
+    addedBy: { id: item.addedByUserId, name: item.addedBy.name },
+    addedByFriend: item.addedByUserId !== item.cart.userId,
   }));
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
   const deliveryFee = items.length > 0 ? DELIVERY_FEE : 0;
@@ -53,6 +85,7 @@ export function describeCart(cartItems: CartItemWithDish[]) {
     subtotal,
     deliveryFee,
     total: subtotal + deliveryFee,
+    split: splitBill(cartItems, deliveryFee),
   };
 }
 
@@ -60,33 +93,62 @@ export async function viewCart(user: AuthUser) {
   return describeCart(await getCartItems(prisma, user.id));
 }
 
-export async function addToCart(user: AuthUser, dishId: string, qty: number) {
+// Filter for a host's group order that is still going.
+export function activeGroup(hostUserId: string) {
+  return { hostUserId, status: { in: ["OPEN", "LOCKED"] }, expiresAt: { gt: new Date() } } satisfies Prisma.GroupSessionWhereInput;
+}
+
+export function findActiveGroup(db: Pick<typeof prisma, "groupSession">, hostUserId: string) {
+  return db.groupSession.findFirst({ where: activeGroup(hostUserId), include: { restaurant: true } });
+}
+
+export async function findSafeDish(user: AuthUser, dishId: string) {
   const dish = await prisma.dish.findUnique({ where: { id: dishId }, include: { restaurant: true } });
   if (!dish) throw new AppError(404, "Dish not found");
   assertCanOrder(user, dish);
+  return dish;
+}
+
+// Lock the cart before calling this. In a group order addedByUserId can be a friend.
+export async function putInCart(
+  tx: Prisma.TransactionClient,
+  cartOwnerId: string,
+  addedByUserId: string,
+  dish: Dish & { restaurant: Restaurant },
+  qty: number,
+) {
+  const cart = await tx.cart.findUniqueOrThrow({
+    where: { userId: cartOwnerId },
+    include: { restaurant: true },
+  });
+  const group = await findActiveGroup(tx, cartOwnerId);
+  if (group && group.restaurantId !== dish.restaurantId) {
+    throw new AppError(409, `This group order is from ${group.restaurant.name}, so it can't have dishes from ${dish.restaurant.name}`);
+  }
+  if (cart.restaurant && cart.restaurant.id !== dish.restaurantId) {
+    throw new AppError(
+      409,
+      `Your cart has dishes from ${cart.restaurant.name}. Remove them before ordering from ${dish.restaurant.name}`,
+    );
+  }
+
+  await tx.cart.update({ where: { id: cart.id }, data: { restaurantId: dish.restaurantId } });
+  await tx.cartItem.upsert({
+    where: { cartId_dishId_addedByUserId: { cartId: cart.id, dishId: dish.id, addedByUserId } },
+    create: { cartId: cart.id, dishId: dish.id, addedByUserId, qty },
+    update: { qty: { increment: qty } },
+  });
+}
+
+export async function addToCart(user: AuthUser, dishId: string, qty: number) {
+  const dish = await findSafeDish(user, dishId);
 
   // first add creates the cart
   await prisma.cart.upsert({ where: { userId: user.id }, create: { userId: user.id }, update: {} });
 
   await prisma.$transaction(async (tx) => {
     await lockCart(tx, user.id);
-    const cart = await tx.cart.findUniqueOrThrow({
-      where: { userId: user.id },
-      include: { restaurant: true },
-    });
-    if (cart.restaurant && cart.restaurant.id !== dish.restaurantId) {
-      throw new AppError(
-        409,
-        `Your cart has dishes from ${cart.restaurant.name}. Remove them before ordering from ${dish.restaurant.name}`,
-      );
-    }
-
-    await tx.cart.update({ where: { id: cart.id }, data: { restaurantId: dish.restaurantId } });
-    await tx.cartItem.upsert({
-      where: { cartId_dishId_addedByUserId: { cartId: cart.id, dishId, addedByUserId: user.id } },
-      create: { cartId: cart.id, dishId, addedByUserId: user.id, qty },
-      update: { qty: { increment: qty } },
-    });
+    await putInCart(tx, user.id, user.id, dish, qty);
   });
 
   return viewCart(user);
@@ -96,14 +158,22 @@ export async function updateQty(user: AuthUser, itemId: string, qty: number) {
   // checking the owner here, so someone else's item is just a 404
   const item = await prisma.cartItem.findFirst({
     where: { id: itemId, cart: { userId: user.id } },
-    include: { dish: { include: { restaurant: true } } },
+    include: cartItemDetails,
   });
   if (!item) throw new AppError(404, "Cart item not found");
-  assertCanOrder(user, item.dish);
+  assertItemAllowed(user, item);
 
   // updateMany, because update would throw if the item just got removed
   await prisma.cartItem.updateMany({ where: { id: itemId }, data: { qty } });
   return viewCart(user);
+}
+
+// an empty cart can switch restaurant
+export async function clearRestaurantIfEmpty(tx: Prisma.TransactionClient, userId: string) {
+  await tx.cart.updateMany({
+    where: { userId, items: { none: {} } },
+    data: { restaurantId: null },
+  });
 }
 
 export async function removeItem(user: AuthUser, itemId: string) {
@@ -114,11 +184,7 @@ export async function removeItem(user: AuthUser, itemId: string) {
     });
     if (removed.count === 0) throw new AppError(404, "Cart item not found");
 
-    // cart is empty now, so it can switch restaurant
-    await tx.cart.updateMany({
-      where: { userId: user.id, items: { none: {} } },
-      data: { restaurantId: null },
-    });
+    await clearRestaurantIfEmpty(tx, user.id);
   });
 
   return viewCart(user);
@@ -127,7 +193,9 @@ export async function removeItem(user: AuthUser, itemId: string) {
 // Same as removeItem, but by dish id. The MCP tools only know dish ids.
 export async function removeDish(user: AuthUser, dishId: string) {
   const { items } = await viewCart(user);
-  const item = items.find((i) => i.dishId === dishId);
+  const matching = items.filter((i) => i.dishId === dishId);
+  // in a group order a friend can have the same dish, so take the user's own one first
+  const item = matching.find((i) => !i.addedByFriend) ?? matching[0];
   if (!item) throw new AppError(404, "That dish is not in your cart");
   return removeItem(user, item.id);
 }
