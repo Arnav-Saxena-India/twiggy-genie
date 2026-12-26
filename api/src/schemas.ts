@@ -93,6 +93,8 @@ export const placeOrderSchema = z.object({
   confirmHighValue: z.boolean().default(false),
 });
 
+export const orderParamsSchema = z.object({ orderId: z.uuid() });
+
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
