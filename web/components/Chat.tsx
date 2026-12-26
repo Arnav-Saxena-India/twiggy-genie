@@ -6,6 +6,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { pendingPreview } from "../lib/pendingPreview";
 import { speak, stopSpeaking } from "../lib/speech";
+import { useLiveEvents } from "../lib/useLiveEvents";
 import { CartPanel } from "./CartPanel";
 import { OrderTracker } from "./OrderTracker";
 import { PreviewCard } from "./PreviewCard";
@@ -26,11 +27,12 @@ export function Chat({ voice }: { voice: boolean }) {
     },
   });
   const busy = status === "submitted" || status === "streaming";
+  const { orders, groupNews } = useLiveEvents();
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [messages]);
+  }, [messages, groupNews]);
 
   const preview = pendingPreview(messages);
 
@@ -96,7 +98,14 @@ export function Chat({ voice }: { voice: boolean }) {
               Genie stopped before finishing. Check your bill, then send your message again.
             </p>
           )}
-          <OrderTracker />
+          <div role="status">
+            {groupNews.map((news, index) => (
+              <p key={index} className="news">
+                {news}
+              </p>
+            ))}
+          </div>
+          <OrderTracker orders={orders} />
           <div ref={end} />
         </div>
 
@@ -130,7 +139,7 @@ export function Chat({ voice }: { voice: boolean }) {
         </form>
       </main>
 
-      <CartPanel refreshKey={finishedCartTools} />
+      <CartPanel refreshKey={finishedCartTools + groupNews.length} />
     </div>
   );
 }

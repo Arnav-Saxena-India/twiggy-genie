@@ -1,29 +1,7 @@
-"use client";
+import { type OrderStatus, STEPS } from "../lib/useLiveEvents";
 
-import { useEffect, useState } from "react";
-
-const STEPS = {
-  PLACED: "Placed",
-  ACCEPTED: "Accepted",
-  PREPARING: "Preparing",
-  OUT_FOR_DELIVERY: "On the way",
-  DELIVERED: "Delivered",
-};
-type Status = keyof typeof STEPS | "CANCELLED";
-
-// Live status of recent orders, pushed by the API. EventSource reconnects by itself.
-export function OrderTracker() {
-  const [orders, setOrders] = useState<Record<string, Status>>({});
-
-  useEffect(() => {
-    const events = new EventSource("/api/backend/orders/events");
-    events.onmessage = (event) => {
-      const { orderId, status } = JSON.parse(event.data);
-      setOrders((current) => ({ ...current, [orderId]: status }));
-    };
-    return () => events.close();
-  }, []);
-
+// Live status of recent orders.
+export function OrderTracker({ orders }: { orders: Record<string, OrderStatus> }) {
   const statuses = Object.keys(STEPS);
   return (
     <div role="status">
