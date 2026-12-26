@@ -1,12 +1,19 @@
 import { API_URL, saveToken } from "../../../../lib/session";
 
+const PATHS: Record<string, string> = {
+  login: "auth/login",
+  signup: "auth/signup",
+  guest: "groups/guest", // friends joining a group order
+};
+
 // Login and signup. Keeps the token in a cookie instead of sending it to the browser code.
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== "login" && action !== "signup") return Response.json({ error: "Not found" }, { status: 404 });
+  const path = PATHS[action];
+  if (!path) return Response.json({ error: "Not found" }, { status: 404 });
 
   try {
-    const res = await fetch(`${API_URL}/api/auth/${action}`, {
+    const res = await fetch(`${API_URL}/api/${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: await req.text(),

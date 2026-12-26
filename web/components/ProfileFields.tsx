@@ -19,14 +19,20 @@ const ALLERGENS = {
   shellfish: "Shellfish",
 };
 
+export function NameField({ name }: { name?: string }) {
+  return (
+    <label>
+      Name
+      <input name="name" autoComplete="name" required maxLength={100} defaultValue={name} />
+    </label>
+  );
+}
+
 // Used on both the signup and the profile page.
 export function ProfileFields({ profile }: { profile?: Profile }) {
   return (
     <>
-      <label>
-        Name
-        <input name="name" autoComplete="name" required maxLength={100} defaultValue={profile?.name} />
-      </label>
+      <NameField name={profile?.name} />
       <label>
         Delivery address
         <input name="address" autoComplete="street-address" required maxLength={300} defaultValue={profile?.address} />
@@ -39,6 +45,19 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
           ))}
         </select>
       </label>
+      <DietFields profile={profile} />
+      <label>
+        Budget per order in ₹ (optional)
+        <input name="defaultBudget" type="number" min={1} max={1000000} defaultValue={profile?.defaultBudget ?? ""} />
+      </label>
+    </>
+  );
+}
+
+// Guests in a group order only fill in these and their name.
+export function DietFields({ profile }: { profile?: Profile }) {
+  return (
+    <>
       <label>
         Diet
         <select name="diet" defaultValue={profile?.diet}>
@@ -58,10 +77,6 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
           </label>
         ))}
       </fieldset>
-      <label>
-        Budget per order in ₹ (optional)
-        <input name="defaultBudget" type="number" min={1} max={1000000} defaultValue={profile?.defaultBudget ?? ""} />
-      </label>
     </>
   );
 }
