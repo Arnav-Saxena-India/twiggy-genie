@@ -30,4 +30,4 @@ async function forward(req: Request, { params }: { params: Promise<{ path: strin
   }
 }
 
-export { forward as GET, forward as PUT };
+export { forward as GET, forward as POST, forward as PUT, forward as DELETE };

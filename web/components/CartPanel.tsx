@@ -2,20 +2,31 @@
 
 import { useEffect, useState } from "react";
 import { rupees } from "../lib/toolSummary";
+import { BillSplit, type Share } from "./BillSplit";
+import { HostControls } from "./HostControls";
+import { VegMark, type VegType } from "./VegMark";
 
 type Cart = {
   restaurant: { name: string } | null;
-  items: { id: string; name: string; vegType: "veg" | "egg" | "nonveg"; qty: number; lineTotal: number }[];
+  items: {
+    id: string;
+    name: string;
+    vegType: VegType;
+    qty: number;
+    lineTotal: number;
+    addedBy: { name: string };
+    addedByFriend: boolean;
+  }[];
   deliveryFee: number;
   total: number;
+  split: Share[];
 };
-
-const MARKS = { veg: "Veg", egg: "Contains egg", nonveg: "Non-veg" };
 
 // The bill. Loads again whenever refreshKey changes.
 export function CartPanel({ refreshKey }: { refreshKey: number }) {
   const [cart, setCart] = useState<Cart>();
   const [failed, setFailed] = useState(false);
+  const [groupChanges, setGroupChanges] = useState(0);
   const [open, setOpen] = useState(false); // only matters on phones
 
   useEffect(() => {
@@ -33,7 +44,7 @@ export function CartPanel({ refreshKey }: { refreshKey: number }) {
     return () => {
       outdated = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, groupChanges]);
 
   return (
     <aside className={open ? "bill open" : "bill"} aria-label="Your cart">
@@ -49,9 +60,9 @@ export function CartPanel({ refreshKey }: { refreshKey: number }) {
             <ul>
               {cart.items.map((item) => (
                 <li key={item.id}>
-                  <span className={`mark ${item.vegType}`} role="img" aria-label={MARKS[item.vegType]} />
+                  <VegMark type={item.vegType} />
                   <span>
-                    {item.name} × {item.qty}
+                    {item.name} × {item.qty} {item.addedByFriend && <small>{item.addedBy.name}</small>}
                   </span>
                   <span className="amount">{rupees(item.lineTotal)}</span>
                 </li>
@@ -65,8 +76,10 @@ export function CartPanel({ refreshKey }: { refreshKey: number }) {
             <p className="total">
               Total <span>{rupees(cart.total)}</span>
             </p>
+            <BillSplit split={cart.split} />
           </>
         )}
+        <HostControls refreshKey={refreshKey} onChange={() => setGroupChanges((count) => count + 1)} />
       </div>
     </aside>
   );
