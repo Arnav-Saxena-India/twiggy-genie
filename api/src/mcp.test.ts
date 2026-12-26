@@ -53,13 +53,14 @@ test("missing and invalid tokens get 401", async () => {
   assert.equal((await fetch(mcpUrl, { method: "POST", headers: badToken, body })).status, 401);
 });
 
-test("the 8 contract tools and remove_from_cart exist, with output schemas", async () => {
+test("the 8 contract tools and our 2 extra tools exist, with output schemas", async () => {
   const { client } = await connect();
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
     "add_to_cart",
     "cancel_order",
     "get_menu",
+    "get_usual",
     "place_order",
     "preview_order",
     "remove_from_cart",
@@ -91,6 +92,21 @@ test("preview, place, track and cancel an order", async () => {
 
   const stranger = await connect();
   assert.match((await stranger.call("track_order", order)).text, /not found/);
+});
+
+test("get_usual returns the favourite restaurant", async () => {
+  const { call } = await connect();
+  assert.equal((await call("get_usual")).data.usual, null);
+
+  for (const dish_id of ["D0027", "D0001", "D0001"]) {
+    await call("add_to_cart", { dish_id });
+    const { confirmation_id } = (await call("preview_order")).data;
+    await call("place_order", { confirmation_id });
+  }
+  const { usual } = (await call("get_usual")).data;
+  assert.equal(usual.restaurant.id, "R001");
+  assert.equal(usual.times_ordered, 2);
+  assert.equal(usual.items[0].dish_id, "D0001");
 });
 
 test("removing a dish lets the user switch restaurant", async () => {

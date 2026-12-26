@@ -13,6 +13,7 @@ import { addToCart, removeDish, viewCart } from "../services/cartService.js";
 import { previewOrder } from "../services/confirmationService.js";
 import { cancelOrder, placeOrder, trackOrder } from "../services/orderService.js";
 import { getMenu, searchRestaurants } from "../services/restaurantService.js";
+import { getUsual } from "../services/usualService.js";
 import {
   cartOutput,
   menuOutput,
@@ -24,6 +25,8 @@ import {
   toOrderOutput,
   toPreviewOutput,
   toSearchOutput,
+  toUsualOutput,
+  usualOutput,
 } from "./outputs.js";
 
 const INSTRUCTIONS = `Order food for the signed-in user. Prices are in rupees.
@@ -192,6 +195,18 @@ export function createMcpServer(user: AuthUser) {
       annotations: COMMITS,
     },
     (input) => runTool(async () => toOrderOutput(await cancelOrder(user, input.order_id))),
+  );
+
+  server.registerTool(
+    "get_usual",
+    {
+      description:
+        "Get the user's favourite restaurant from their past orders, and what they last ordered there. Use it when they ask for \"the usual\" or don't know what to eat. It does not add anything to the cart.",
+      inputSchema: z.object({}),
+      outputSchema: usualOutput,
+      annotations: READS,
+    },
+    () => runTool(async () => toUsualOutput(user, await getUsual(user))),
   );
 
   return server;

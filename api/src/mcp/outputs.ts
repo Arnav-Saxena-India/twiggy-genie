@@ -7,12 +7,14 @@ import type { previewOrder } from "../services/confirmationService.js";
 import { isSuspicious, whyUnsafe } from "../services/guardrails.js";
 import type { trackOrder } from "../services/orderService.js";
 import type { getMenu, searchRestaurants } from "../services/restaurantService.js";
+import type { getUsual } from "../services/usualService.js";
 
 type Restaurant = Awaited<ReturnType<typeof searchRestaurants>>[number];
 type Menu = Awaited<ReturnType<typeof getMenu>>;
 type Cart = Awaited<ReturnType<typeof viewCart>>;
 type Preview = Awaited<ReturnType<typeof previewOrder>>;
 type Order = Awaited<ReturnType<typeof trackOrder>>;
+type Usual = Awaited<ReturnType<typeof getUsual>>;
 
 // Descriptions are written by restaurants and some have prompt injections, so they only go out
 // inside this field. If one looks like an instruction, the text is dropped.
@@ -185,5 +187,43 @@ export function toOrderOutput(order: Order): z.infer<typeof orderOutput> {
     total: order.total,
     placed_at: order.placedAt.toISOString(),
     eta: order.eta.toISOString(),
+  };
+}
+
+export const usualOutput = z.object({
+  usual: z
+    .object({
+      restaurant: restaurantName,
+      is_open: z.boolean(),
+      times_ordered: z.number(),
+      items: z.array(
+        z.object({
+          dish_id: z.string(),
+          name: z.string(),
+          qty: z.number(),
+          price: z.number().describe("Price today, in rupees"),
+          not_allowed_reason: z.string().nullable(),
+        }),
+      ),
+    })
+    .nullable()
+    .describe("null if the user has not ordered anything yet"),
+});
+
+export function toUsualOutput(user: AuthUser, usual: Usual): z.infer<typeof usualOutput> {
+  if (!usual) return { usual: null };
+  return {
+    usual: {
+      restaurant: usual.restaurant,
+      is_open: usual.isOpen,
+      times_ordered: usual.timesOrdered,
+      items: usual.items.map(({ dish, qty }) => ({
+        dish_id: dish.id,
+        name: dish.name,
+        qty,
+        price: dish.price,
+        not_allowed_reason: whyUnsafe(user, dish),
+      })),
+    },
   };
 }
