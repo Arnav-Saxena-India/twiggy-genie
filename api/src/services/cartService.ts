@@ -2,7 +2,7 @@ import { prisma } from "../db.js";
 import { AppError } from "../errors.js";
 import type { Dish, Prisma, Restaurant } from "../generated/prisma/client.js";
 import type { AuthUser } from "./authService.js";
-import { whyUnsafe } from "./dietRules.js";
+import { whyUnsafe } from "./guardrails.js";
 import { isOpenAt } from "./openingHours.js";
 
 const DELIVERY_FEE = 30; // rupees, flat

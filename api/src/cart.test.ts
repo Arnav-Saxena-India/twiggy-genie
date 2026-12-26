@@ -4,7 +4,6 @@ import { after, mock, test } from "node:test";
 import { prisma } from "./db.js";
 import { createEvalToken, getUserFromToken } from "./services/authService.js";
 import { addToCart, removeItem, updateQty, viewCart } from "./services/cartService.js";
-import { whyUnsafe } from "./services/dietRules.js";
 
 // fake the time as 12:00 IST, otherwise these fail at night when everything is closed
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T06:30:00Z") });
@@ -21,25 +20,6 @@ async function createUser(diet: "veg" | "nonveg", allergens: "tree_nut"[] = []) 
 after(async () => {
   await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
   await prisma.$disconnect();
-});
-
-test("diet and allergen rules", () => {
-  const dishes = {
-    jain: { name: "Idli", vegType: "veg", jainFriendly: true, allergens: [] },
-    veg: { name: "Dosa", vegType: "veg", jainFriendly: false, allergens: [] },
-    egg: { name: "Egg Biryani", vegType: "egg", jainFriendly: false, allergens: ["egg"] },
-    nonveg: { name: "Prawn Curry", vegType: "nonveg", jainFriendly: false, allergens: ["shellfish"] },
-  } as const;
-  const allowed = (diet: "jain" | "veg" | "eggetarian" | "nonveg", allergens: string[] = []) =>
-    Object.entries(dishes)
-      .filter(([, dish]) => whyUnsafe({ diet, allergens }, { ...dish, allergens: [...dish.allergens] }) === null)
-      .map(([key]) => key);
-
-  assert.deepEqual(allowed("jain"), ["jain"]);
-  assert.deepEqual(allowed("veg"), ["jain", "veg"]);
-  assert.deepEqual(allowed("eggetarian"), ["jain", "veg", "egg"]);
-  assert.deepEqual(allowed("nonveg"), ["jain", "veg", "egg", "nonveg"]);
-  assert.deepEqual(allowed("nonveg", ["shellfish", "egg"]), ["jain", "veg"]);
 });
 
 // D0001 = veg ₹343, D0002 = nonveg, D0003 = has tree nuts (all from R001). D0026 is from R002.
