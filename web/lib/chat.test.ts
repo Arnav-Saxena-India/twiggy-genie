@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ToolSet, UIMessage } from "ai";
 import { guardPlaceOrder } from "./confirmGuard";
+import { pendingPreview } from "./pendingPreview";
 import { systemPrompt } from "./prompt";
 import { summariseTool } from "./toolSummary";
 
@@ -16,7 +17,7 @@ const genie = (...toolNames: string[]) =>
       toolCallId: toolName,
       state: "output-available",
       input: {},
-      output: {},
+      output: { content: [], structuredContent: { confirmation_id: "on-screen" } },
     })),
   }) as UIMessage;
 
@@ -53,9 +54,35 @@ test("confirm_high_value only counts after a second yes", () => {
   first.run("place_order", { confirm_high_value: true });
   assert.equal(first.sent[0].confirm_high_value, false);
 
-  const second = setup([...firstYes, genie("place_order"), user("yes, go ahead")]);
+  const refused = genie("place_order"); // the API asks for the second yes
+  (refused.parts[0] as any).output = { content: [], isError: true };
+  const second = setup([...firstYes, refused, user("yes, go ahead")]);
   second.run("place_order", { confirm_high_value: true });
   assert.equal(second.sent[0].confirm_high_value, true);
+});
+
+test("only the preview on screen can be ordered", () => {
+  const added = [user("dosa"), genie("add_to_cart"), user("yes")];
+  assert.equal(pendingPreview(added), null);
+  assert.equal(setup(added).run("place_order").isError, true);
+
+  const previewed = [user("dosa"), genie("add_to_cart", "preview_order"), user("yes")];
+  assert.equal(pendingPreview(previewed)?.confirmation_id, "on-screen");
+  const { run, sent } = setup(previewed);
+  run("place_order", { confirmation_id: "some-older-preview" });
+  assert.equal(sent[0].confirmation_id, "on-screen");
+
+  // the cart changed after the preview, or the order went through
+  for (const tool of ["add_to_cart", "remove_from_cart", "place_order"]) {
+    const messages = [...previewed, genie(tool), user("yes")];
+    assert.equal(pendingPreview(messages), null);
+    assert.equal(setup(messages).run("place_order").isError, true);
+  }
+
+  // a refused preview replaces the old one
+  const refused = genie("preview_order");
+  (refused.parts[0] as any).output = { content: [], isError: true };
+  assert.equal(pendingPreview([...previewed, refused]), null);
 });
 
 test("tool cards show guardrail flags", () => {

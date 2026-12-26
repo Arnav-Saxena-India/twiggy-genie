@@ -1,4 +1,5 @@
 import { getToolName, isToolUIPart, type ToolSet, type UIMessage } from "ai";
+import { pendingPreview } from "./pendingPreview";
 
 // What happened in the chat since the last preview_order.
 export function confirmationState(messages: UIMessage[]) {
@@ -14,9 +15,10 @@ export function confirmationState(messages: UIMessage[]) {
 }
 
 // The prompt tells the model to wait for a "yes". This makes sure it can't skip the wait:
-// place_order only works if the user has sent a message after seeing the preview.
+// place_order only works if the user has sent a message after seeing the preview, typed or spoken.
 export function guardPlaceOrder(tools: ToolSet, messages: UIMessage[]): ToolSet {
   let { userReplied, askedTwice } = confirmationState(messages);
+  const preview = pendingPreview(messages);
   const { preview_order, place_order } = tools;
 
   return {
@@ -33,12 +35,13 @@ export function guardPlaceOrder(tools: ToolSet, messages: UIMessage[]): ToolSet 
     place_order: {
       ...place_order,
       execute: (input, options) => {
-        if (!userReplied) {
-          const text = "The user has not answered the preview yet. Show it to them and wait for their yes";
+        if (!userReplied || !preview) {
+          const text = "There is no preview that the user has answered. Call preview_order if needed, show it and wait for their yes";
           return { content: [{ type: "text", text }], isError: true };
         }
         const confirm_high_value = input.confirm_high_value === true && askedTwice;
-        return place_order.execute!({ ...input, confirm_high_value }, options);
+        // always the preview on the user's screen, whatever id the model sent
+        return place_order.execute!({ confirmation_id: preview.confirmation_id, confirm_high_value }, options);
       },
     } as typeof place_order,
   };
