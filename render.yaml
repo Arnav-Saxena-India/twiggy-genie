@@ -1,23 +1,23 @@
-# Render blueprint for the API. The database is on Neon, so there is no database here.
-# 1. Push this repo to GitHub.
-# 2. In Render: New > Blueprint > pick the repo.
-# 3. Paste the Neon direct connection string when asked for DATABASE_URL.
-# 4. Run "npm run db:seed -w api" once from your computer, with the same DATABASE_URL in api/.env.
+# To deploy: Render > New > Blueprint > pick this repo, then paste the Neon url (the direct one)
+# when it asks for DATABASE_URL. Seed once from your own machine: npm run db:seed -w api
 services:
   - type: web
     name: twiggy-genie-api
     runtime: node
     plan: free
     region: singapore
-    # Deploy only after GitHub Actions passes.
+    # wait for CI
     autoDeployTrigger: checksPass
-    # --include=dev because the build needs TypeScript and Prisma's type packages.
+    # needs the dev packages to build
     buildCommand: npm ci --include=dev && npm run build -w api && npm run db:deploy -w api
     startCommand: npm start -w api
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "24"
+      # off so orders work at any time, set to "true" to follow the opening hours
+      - key: ENFORCE_OPENING_HOURS
+        value: "false"
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
