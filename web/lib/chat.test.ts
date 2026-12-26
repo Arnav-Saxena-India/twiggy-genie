@@ -71,10 +71,19 @@ test("tool cards show guardrail flags", () => {
   assert.equal(summariseTool("preview_order", { content: [], structuredContent: preview }).flags.length, 2);
 });
 
-test("hinglish rules are only in the prompt when the flag is on", () => {
+test("optional features are only in the prompt when they are on", () => {
   const profile = { diet: "veg", allergens: ["peanut"], city: "Pune", defaultBudget: null };
-  assert.match(systemPrompt(profile, true), /teekha/);
-  assert.doesNotMatch(systemPrompt(profile, true), /Reply in English\./);
-  assert.doesNotMatch(systemPrompt(profile, false), /teekha/);
-  assert.match(systemPrompt(profile, false), /Reply in English\./);
+  const on = systemPrompt(profile, { hinglish: true, suggestions: true });
+  assert.match(on, /teekha/);
+  assert.match(on, /get_suggestions/);
+  assert.doesNotMatch(on, /Reply in English\./);
+
+  const off = systemPrompt(profile, { hinglish: false, suggestions: false });
+  assert.doesNotMatch(off, /teekha|get_suggestions/);
+  assert.match(off, /Reply in English\./);
+});
+
+test("suggestion card works without weather", () => {
+  const structuredContent = { meal_slot: "late_night", weather: null, suggestions: [{}, {}] };
+  assert.equal(summariseTool("get_suggestions", { content: [], structuredContent }).summary, "2 ideas for late night");
 });

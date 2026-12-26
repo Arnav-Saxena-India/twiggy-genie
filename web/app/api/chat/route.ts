@@ -31,12 +31,16 @@ export async function POST(req: Request) {
   const mcp = await createMCPClient({ transport: { type: "http", url: `${API_URL}/mcp`, headers, redirect: "error" } });
 
   try {
+    const tools = await mcp.tools();
     const result = streamText({
       model: getModel(),
-      instructions: systemPrompt(user, process.env.ENABLE_HINGLISH === "true"),
+      instructions: systemPrompt(user, {
+        hinglish: process.env.ENABLE_HINGLISH === "true",
+        suggestions: "get_suggestions" in tools, // the flag for this one is in api/.env
+      }),
       // a stopped reply can leave a tool call without a result
       messages: await convertToModelMessages(messages.data, { ignoreIncompleteToolCalls: true }),
-      tools: guardPlaceOrder(await mcp.tools(), messages.data),
+      tools: guardPlaceOrder(tools, messages.data),
       stopWhen: isStepCount(15),
       abortSignal: req.signal,
       onEnd: () => mcp.close(),
