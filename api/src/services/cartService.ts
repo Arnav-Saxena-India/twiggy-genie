@@ -37,6 +37,7 @@ export function describeCart(cartItems: CartItemWithDish[]) {
     id: item.id,
     dishId: item.dishId,
     name: item.dish.name,
+    vegType: item.dish.vegType,
     price: item.dish.price,
     qty: item.qty,
     lineTotal: item.dish.price * item.qty,
