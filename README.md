@@ -48,6 +48,12 @@ How it works:
 
 Set `ENABLE_HINGLISH=true` in `web/.env.local`. Genie then answers in the language you write in, and knows words like teekha, kam spicy, sasta and jaldi. It only changes the prompt (`web/lib/prompt.ts`). Without it, Genie replies in English.
 
+### Suggestions
+
+Set `ENABLE_SUGGESTIONS=true` in `api/.env` to add a `get_suggestions` tool. Genie uses it when you're vague ("something nice"). It picks dishes for the meal (breakfast, lunch, snacks, dinner or late night, in IST) and puts the ones that suit the weather first: hot food when it's raining or cold, light food when it's hot. The dataset has no soups, so rain gets you things like dal and khichdi.
+
+Weather comes from [Open-Meteo](https://open-meteo.com) and needs no key. If it's down or takes more than 3 seconds, only the time is used. Diet, allergies, budget and opening hours are checked on every suggestion.
+
 ## MCP tools
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`, `get_usual`
