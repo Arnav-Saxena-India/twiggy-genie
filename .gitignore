@@ -8,3 +8,4 @@ dist/
 *.tsbuildinfo
 api/src/generated/
 .neon
+next-env.d.ts
