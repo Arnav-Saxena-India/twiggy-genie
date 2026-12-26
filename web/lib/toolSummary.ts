@@ -47,6 +47,10 @@ export function summariseTool(name: string, output: unknown) {
     case "cancel_order":
       summary = `Order ${data.status.toLowerCase().replaceAll("_", " ")}, total ${rupees(data.total)}`;
       break;
+    case "get_suggestions":
+      summary = `${plural(data.suggestions.length, "idea")} for ${data.meal_slot.replace("_", " ")}`;
+      if (data.weather) summary += `, weather: ${data.weather.condition}`;
+      break;
     case "get_usual":
       summary = data.usual ? `Usual place: ${data.usual.restaurant.name}` : "No past orders";
       break;
