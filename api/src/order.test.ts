@@ -57,7 +57,7 @@ test("old, changed, expired and stolen confirmations are rejected", async () => 
   await assert.rejects(placeOrder(user, first), { status: 409, message: /cart changed/ });
 
   const second = { confirmationId: (await previewOrder(user)).confirmationId, confirmHighValue: false };
-  mock.timers.setTime(NOON.getTime() + 11 * 60_000);
+  mock.timers.setTime(NOON.getTime() + 6 * 60_000);
   await assert.rejects(placeOrder(user, second), { status: 409, message: /expired/ });
   mock.timers.setTime(NOON.getTime());
 });

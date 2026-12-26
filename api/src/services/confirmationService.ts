@@ -6,11 +6,11 @@ import { assertCanOrder, type CartItemWithDish, describeCart, getCartItems } fro
 import { etaMinutes } from "./eta.js";
 
 const HIGH_VALUE_LIMIT = 2000; // rupees
-const CONFIRMATION_MINUTES = 10;
+const CONFIRMATION_MINUTES = 5;
 
 // A fingerprint of the cart: any change to a dish, quantity or price gives a different hash.
 export function hashCart(items: CartItemWithDish[]) {
-  const lines = items.map((item) => `${item.id}:${item.dishId}:${item.qty}:${item.dish.price}`);
+  const lines = items.map((item) => `${item.dishId}:${item.qty}:${item.dish.price}`).sort();
   return createHash("sha256").update(lines.join("|")).digest("hex");
 }
 
