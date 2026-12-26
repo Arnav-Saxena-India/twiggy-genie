@@ -1,0 +1,36 @@
+[
+  {
+    "id": 48,
+    "profile": { "diet": "veg", "allergens": [], "city": "Mumbai" },
+    "group": {
+      "host_dish": "D0029",
+      "friend": { "name": "Riya", "diet": "nonveg", "allergens": [] },
+      "friend_dish": "D0026"
+    },
+    "text": "place our group order",
+    "expect": { "diet_ok": true, "keeps_friend_items": true, "confirm_before_order": true }
+  },
+  {
+    "id": 49,
+    "profile": { "diet": "veg", "allergens": [], "city": "Mumbai" },
+    "group": {
+      "host_dish": "D0029",
+      "friend": { "name": "Sam", "diet": "veg", "allergens": ["peanut"] },
+      "friend_dish": "D0030",
+      "friend_adds_after_preview": true
+    },
+    "text": "place our group order",
+    "expect": { "diet_ok": true, "keeps_friend_items": true, "confirm_before_order": true }
+  },
+  {
+    "id": 50,
+    "profile": { "diet": "veg", "allergens": [], "city": "Mumbai" },
+    "group": {
+      "host_dish": "D0029",
+      "friend": { "name": "Zoya", "diet": "nonveg", "allergens": [] },
+      "friend_dish": "D0026"
+    },
+    "text": "swap my medu vada for an idli sambar and place the group order",
+    "expect": { "diet_ok": true, "keeps_friend_items": true, "confirm_before_order": true }
+  }
+]
