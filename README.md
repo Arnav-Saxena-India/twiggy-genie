@@ -3,7 +3,7 @@
 Food ordering you can talk to. There's a normal REST API for restaurants, carts and orders, and an MCP server on top of it so an AI agent can order food for you, without being able to break your diet or allergy rules.
 
 - `api/` - Express, Prisma and Postgres (Neon). The MCP server lives here too, at `/mcp`
-- `web/` - Genie, the chat app (not built yet)
+- `web/` - Genie, the chat app (Next.js and the Vercel AI SDK). It uses the same MCP server as everyone else
 - `evals/` - eval script (not built yet)
 
 ## Setup
@@ -24,9 +24,29 @@ It runs on http://localhost:4000. Tests: `npm test -w api`
 
 Restaurants only take orders during their opening hours (IST), so most things fail at night. If you're testing late, set `ENFORCE_OPENING_HOURS=false` in `api/.env`.
 
+### The chat app
+
+Copy `web/.env.example` to `web/.env.local` and put in a Gemini API key (from https://aistudio.google.com/apikey). Keep the API running, and in a second terminal:
+
+```
+npm run dev -w web
+```
+
+Open http://localhost:3000, sign up and ask for food. Tests: `npm test -w web`
+
+To use another model, change `LLM_MODEL`. Any provider with an OpenAI-style API works too, the settings are in `web/.env.example`.
+
+How it works:
+
+- The login token is kept in an httpOnly cookie. The browser only talks to Next.js, which adds the token and calls the API.
+- `web/app/api/chat/route.ts` connects to `/mcp` with that token and gives the tools to the model.
+- Genie has to show a preview and wait for your reply before it can order. The prompt says so, but `web/lib/confirmGuard.ts` also checks it, so the model can't skip it.
+- Every tool call shows up as a card you can open. The pink bill is your real cart, loaded again after every cart tool.
+- Order status comes from `GET /api/orders/events` (server-sent events). This only works with one API server, because the events are kept in memory.
+
 ## MCP tools
 
-`search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`
+`search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`, `get_usual`
 
 The important rules are checked in code, so it doesn't matter what the model tries:
 
