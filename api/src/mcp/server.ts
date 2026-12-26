@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { config } from "../config.js";
 import { AppError } from "../errors.js";
 import {
   addToCartSchema,
@@ -14,6 +15,7 @@ import { addToCart, removeDish, viewCart } from "../services/cartService.js";
 import { previewOrder } from "../services/confirmationService.js";
 import { cancelOrder, placeOrder, trackOrder } from "../services/orderService.js";
 import { getMenu, searchRestaurants } from "../services/restaurantService.js";
+import { getSuggestions } from "../services/suggestionService.js";
 import { getUsual } from "../services/usualService.js";
 import {
   cartOutput,
@@ -21,11 +23,13 @@ import {
   orderOutput,
   previewOutput,
   searchOutput,
+  suggestionsOutput,
   toCartOutput,
   toMenuOutput,
   toOrderOutput,
   toPreviewOutput,
   toSearchOutput,
+  toSuggestionsOutput,
   toUsualOutput,
   usualOutput,
 } from "./outputs.js";
@@ -228,6 +232,21 @@ export function createMcpServer(user: AuthUser) {
     },
     () => runTool(async () => toUsualOutput(user, await getUsual(user))),
   );
+
+  if (config.ENABLE_SUGGESTIONS) {
+    server.registerTool(
+      "get_suggestions",
+      {
+        description:
+          "Get a few dishes that suit the time of day and the weather in the user's city. Use it only when the request is vague, like \"something nice\" or \"I'm hungry\". If they named a dish, cuisine, taste or price, use search_restaurants instead. All dishes fit the user's diet, allergies and budget. It does not add anything to the cart.",
+        inputSchema: z.object({ avoid_allergens: avoidAllergensSchema }),
+        outputSchema: suggestionsOutput,
+        annotations: READS,
+      },
+      (input) =>
+        runTool(async () => toSuggestionsOutput(await getSuggestions(alsoAvoiding(user, input.avoid_allergens)))),
+    );
+  }
 
   return server;
 }

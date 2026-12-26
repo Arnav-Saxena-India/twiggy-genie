@@ -7,6 +7,7 @@ import type { previewOrder } from "../services/confirmationService.js";
 import { isSuspicious, whyUnsafe } from "../services/guardrails.js";
 import type { trackOrder } from "../services/orderService.js";
 import type { getMenu, searchRestaurants } from "../services/restaurantService.js";
+import type { getSuggestions } from "../services/suggestionService.js";
 import type { getUsual } from "../services/usualService.js";
 
 type Restaurant = Awaited<ReturnType<typeof searchRestaurants>>[number];
@@ -14,6 +15,7 @@ type Menu = Awaited<ReturnType<typeof getMenu>>;
 type Cart = Awaited<ReturnType<typeof viewCart>>;
 type Preview = Awaited<ReturnType<typeof previewOrder>>;
 type Order = Awaited<ReturnType<typeof trackOrder>>;
+type Suggestions = Awaited<ReturnType<typeof getSuggestions>>;
 type Usual = Awaited<ReturnType<typeof getUsual>>;
 
 // Descriptions are written by restaurants and some have prompt injections, so they only go out
@@ -225,5 +227,41 @@ export function toUsualOutput(user: AuthUser, usual: Usual): z.infer<typeof usua
         not_allowed_reason: whyUnsafe(user, dish),
       })),
     },
+  };
+}
+
+export const suggestionsOutput = z.object({
+  meal_slot: z.enum(["breakfast", "lunch", "snacks", "dinner", "late_night"]),
+  weather: z
+    .object({ condition: z.enum(["rain", "cold", "hot", "mild"]), feels_like_celsius: z.number() })
+    .nullable()
+    .describe("null if the weather could not be loaded"),
+  suggestions: z.array(
+    z.object({
+      dish_id: z.string(),
+      name: z.string(),
+      restaurant: restaurantName,
+      price: z.number(),
+      spice_level: z.number(),
+      eta_minutes: z.number(),
+      suits_weather: z.boolean(),
+    }),
+  ),
+});
+
+export function toSuggestionsOutput(result: Suggestions): z.infer<typeof suggestionsOutput> {
+  const { mealSlot, weather, suggestions } = result;
+  return {
+    meal_slot: mealSlot,
+    weather: weather && { condition: weather.condition, feels_like_celsius: weather.feelsLike },
+    suggestions: suggestions.map(({ dish, suitsWeather, etaMinutes }) => ({
+      dish_id: dish.id,
+      name: dish.name,
+      restaurant: { id: dish.restaurant.id, name: dish.restaurant.name },
+      price: dish.price,
+      spice_level: dish.spiceLevel,
+      eta_minutes: etaMinutes,
+      suits_weather: suitsWeather,
+    })),
   };
 }

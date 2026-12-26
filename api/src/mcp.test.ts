@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { after, mock, test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { app } from "./app.js";
+import { config } from "./config.js";
 import { prisma } from "./db.js";
 import { createEvalToken, getUserFromToken } from "./services/authService.js";
 
@@ -54,6 +55,7 @@ test("missing and invalid tokens get 401", async () => {
 });
 
 test("the 8 contract tools and our 2 extra tools exist, with output schemas", async () => {
+  config.ENABLE_SUGGESTIONS = false; // it adds one more tool
   const { client } = await connect();
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
