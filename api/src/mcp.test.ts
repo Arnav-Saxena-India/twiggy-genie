@@ -1,4 +1,4 @@
-// Talks to /mcp like a real MCP client. Uses the seeded database and deletes the users it creates.
+// Needs the seeded database. Test users are deleted at the end.
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { after, mock, test } from "node:test";
@@ -7,7 +7,7 @@ import { app } from "./app.js";
 import { prisma } from "./db.js";
 import { createEvalToken, getUserFromToken } from "./services/authService.js";
 
-// Pretend it is 12:00 IST, so the tests also pass at night when restaurants are closed.
+// fake the time as 12:00 IST, otherwise these fail at night when everything is closed
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T06:30:00Z") });
 
 const server = app.listen(0);
@@ -52,7 +52,7 @@ test("missing and invalid tokens get 401", async () => {
   assert.equal((await fetch(mcpUrl, { method: "POST", headers: badToken, body })).status, 401);
 });
 
-test("the 8 contract tools exist, with input and output schemas", async () => {
+test("the 8 contract tools and remove_from_cart exist, with output schemas", async () => {
   const { client } = await connect();
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
@@ -61,6 +61,7 @@ test("the 8 contract tools exist, with input and output schemas", async () => {
     "get_menu",
     "place_order",
     "preview_order",
+    "remove_from_cart",
     "search_restaurants",
     "track_order",
     "view_cart",
@@ -74,7 +75,7 @@ test("preview, place, track and cancel an order", async () => {
   const preview = await call("preview_order");
   assert.equal(preview.data.total, 373);
   assert.equal(preview.data.needs_high_value_confirm, false);
-  assert.equal(preview.data.expires_at, "2026-12-26T06:35:00.000Z"); // 5 minutes later
+  assert.equal(preview.data.expires_at, "2026-12-26T06:35:00.000Z"); // +5 min
 
   const confirmation = { confirmation_id: preview.data.confirmation_id };
   const placed = await call("place_order", confirmation);
@@ -89,6 +90,18 @@ test("preview, place, track and cancel an order", async () => {
 
   const stranger = await connect();
   assert.match((await stranger.call("track_order", order)).text, /not found/);
+});
+
+test("removing a dish lets the user switch restaurant", async () => {
+  const { call } = await connect();
+  await call("add_to_cart", { dish_id: "D0001", qty: 2 });
+  const blocked = await call("add_to_cart", { dish_id: "D0027" });
+  assert.match(blocked.text, /Your cart has dishes from/);
+
+  assert.deepEqual((await call("remove_from_cart", { dish_id: "D0001" })).data.items, []);
+  assert.match((await call("remove_from_cart", { dish_id: "D0001" })).text, /not in your cart/);
+  const other = await call("add_to_cart", { dish_id: "D0027" });
+  assert.equal(other.data.restaurant.id, "R002");
 });
 
 test("guardrails come back as errors the model can explain", async () => {

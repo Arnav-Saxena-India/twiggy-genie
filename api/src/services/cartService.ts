@@ -5,7 +5,7 @@ import type { AuthUser } from "./authService.js";
 import { whyUnsafe } from "./dietRules.js";
 import { isOpenAt } from "./openingHours.js";
 
-const DELIVERY_FEE = 30; // rupees, the same for every order
+const DELIVERY_FEE = 30; // rupees, flat
 
 export function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restaurant }) {
   if (!isOpenAt(dish.restaurant, new Date())) {
@@ -15,13 +15,13 @@ export function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restau
   if (problem) throw new AppError(409, problem);
 }
 
-// Makes other changes to this cart wait until the transaction ends. Without it, two requests
-// at the same moment could put dishes from two restaurants in one cart.
+// Locks the cart row until the transaction ends. Without this, two requests at the same
+// time could mix two restaurants in one cart.
 export async function lockCart(tx: Prisma.TransactionClient, userId: string) {
   await tx.$queryRaw`SELECT id FROM "Cart" WHERE "userId" = ${userId} FOR UPDATE`;
 }
 
-// Pass a transaction as db to read the cart as part of that transaction.
+// db can be prisma or a transaction
 export function getCartItems(db: Pick<typeof prisma, "cartItem">, userId: string) {
   return db.cartItem.findMany({
     where: { cart: { userId } },
@@ -43,7 +43,7 @@ export function describeCart(cartItems: CartItemWithDish[]) {
   }));
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
   const deliveryFee = items.length > 0 ? DELIVERY_FEE : 0;
-  // Every item is from the same restaurant, so the first one tells us which.
+  // all items are from one restaurant, so just look at the first
   const restaurant = cartItems[0]?.dish.restaurant;
 
   return {
@@ -64,7 +64,7 @@ export async function addToCart(user: AuthUser, dishId: string, qty: number) {
   if (!dish) throw new AppError(404, "Dish not found");
   assertCanOrder(user, dish);
 
-  // The cart is created the first time a user adds something.
+  // first add creates the cart
   await prisma.cart.upsert({ where: { userId: user.id }, create: { userId: user.id }, update: {} });
 
   await prisma.$transaction(async (tx) => {
@@ -92,7 +92,7 @@ export async function addToCart(user: AuthUser, dishId: string, qty: number) {
 }
 
 export async function updateQty(user: AuthUser, itemId: string, qty: number) {
-  // Matching on the cart's owner means another user's item is simply not found.
+  // checking the owner here, so someone else's item is just a 404
   const item = await prisma.cartItem.findFirst({
     where: { id: itemId, cart: { userId: user.id } },
     include: { dish: { include: { restaurant: true } } },
@@ -100,7 +100,7 @@ export async function updateQty(user: AuthUser, itemId: string, qty: number) {
   if (!item) throw new AppError(404, "Cart item not found");
   assertCanOrder(user, item.dish);
 
-  // updateMany does not throw if the item was removed a moment ago.
+  // updateMany, because update would throw if the item just got removed
   await prisma.cartItem.updateMany({ where: { id: itemId }, data: { qty } });
   return viewCart(user);
 }
@@ -113,7 +113,7 @@ export async function removeItem(user: AuthUser, itemId: string) {
     });
     if (removed.count === 0) throw new AppError(404, "Cart item not found");
 
-    // An empty cart is free to switch to another restaurant.
+    // cart is empty now, so it can switch restaurant
     await tx.cart.updateMany({
       where: { userId: user.id, items: { none: {} } },
       data: { restaurantId: null },
@@ -121,4 +121,12 @@ export async function removeItem(user: AuthUser, itemId: string) {
   });
 
   return viewCart(user);
+}
+
+// Same as removeItem, but by dish id. The MCP tools only know dish ids.
+export async function removeDish(user: AuthUser, dishId: string) {
+  const { items } = await viewCart(user);
+  const item = items.find((i) => i.dishId === dishId);
+  if (!item) throw new AppError(404, "That dish is not in your cart");
+  return removeItem(user, item.id);
 }
