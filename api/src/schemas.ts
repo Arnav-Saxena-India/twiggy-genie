@@ -105,9 +105,23 @@ export const placeOrderSchema = z.object({
 
 export const orderParamsSchema = z.object({ orderId: z.uuid() });
 
+const shareCode = z.string().regex(/^[\w-]{32}$/, "This group link is not valid");
+
+export const groupParamsSchema = z.object({ shareCode });
+export const groupItemParamsSchema = z.object({ shareCode, itemId: z.uuid() });
+export const lockGroupSchema = z.object({ locked: z.boolean() });
+
+export const guestSchema = z.object({
+  shareCode,
+  name: signupSchema.shape.name,
+  diet,
+  allergens: z.array(allergen).default([]),
+});
+
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type EvalTokenInput = z.infer<typeof evalTokenSchema>;
 export type SearchInput = z.infer<typeof searchSchema>;
+export type GuestInput = z.infer<typeof guestSchema>;
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
