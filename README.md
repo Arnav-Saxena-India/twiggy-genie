@@ -6,6 +6,39 @@ Food ordering you can talk to. There's a normal REST API for restaurants, carts 
 - `web/` - Genie, the chat app (Next.js and the Vercel AI SDK). It uses the same MCP server as everyone else
 - `evals/` - runs Genie on 50 test requests and scores what it did
 
+How it's built and why: [ARCHITECTURE.md](ARCHITECTURE.md). How to check the live site: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
+
+## What works
+
+"Partial" means it's built and tested, but something about it hasn't been tried for real yet.
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Commerce API** | | |
+| Signup, login, profile (diet, allergies, city, budget) | Done | |
+| Restaurants, menus, cart, orders | Done | 120 restaurants and 3,000 dishes from the dataset |
+| Order lifecycle with a simulator | Done | PLACED to DELIVERED in about 3 minutes |
+| Closed restaurants can't take orders | Done | |
+| Test tokens (`POST /api/eval/token`) | Done | |
+| **MCP server** | | |
+| The 8 required tools, bearer token per user | Done | Plus `remove_from_cart`, `get_usual` and `get_suggestions` |
+| Works in MCP Inspector | Done | |
+| Works in Claude Desktop | Partial | Tested through `mcp-remote`, not in the app itself |
+| **Guardrails** (in code) | | |
+| Allergens, diet, one-time confirmation, second yes above ₹2000 | Done | |
+| Prompt injections in restaurant text | Done | |
+| **Genie** | | |
+| Chat with tool cards, live cart and live order status | Partial | Tested with a scripted model, not with Gemini yet |
+| Edits like "make it two", clarifying questions | Partial | Depends on the model, needs a Gemini run |
+| "Your usual" from past orders | Done | |
+| **Evals (M6)** | Partial | 50 requests, scored by code. No run with a real model yet |
+| **Bonus** (each behind a flag) | | |
+| Hinglish | Partial | Allergen names work, replies need a Gemini run |
+| Time and weather suggestions | Done | |
+| Voice | Partial | Chrome only. Tested with a fake microphone |
+| Group orders | Done | |
+| **Live deploy** | Partial | Config is ready, see [Deploy](#deploy) |
+
 ## Setup
 
 You need Node 24 and a Postgres database.
@@ -23,6 +56,23 @@ npm run dev -w api
 It runs on http://localhost:4000. Tests: `npm test -w api`
 
 Restaurants only take orders during their opening hours (IST), so most things fail at night. If you're testing late, set `ENFORCE_OPENING_HOURS=false` in `api/.env`.
+
+### Settings
+
+Every setting is in `api/.env.example` and `web/.env.example`, with a comment. The real `.env` files are ignored by git.
+
+| File | Setting | What it's for |
+|---|---|---|
+| `api/.env` | `DATABASE_URL` | Postgres url. On Neon use the direct one, not the pooled one |
+| | `JWT_SECRET` | Signs the login tokens, at least 32 characters |
+| | `ENFORCE_OPENING_HOURS` | `false` = order at any time of day |
+| | `ENABLE_SUGGESTIONS`, `ENABLE_GROUP` | Extra features |
+| | `PORT` | 4000 by default |
+| `web/.env.local` | `API_URL` | Where the API runs |
+| | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini key |
+| | `LLM_MODEL` | `gemini-3.8-flash` by default |
+| | `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY` | Only for a provider other than Gemini |
+| | `ENABLE_HINGLISH`, `ENABLE_VOICE` | Extra features |
 
 ### The chat app
 
@@ -97,7 +147,7 @@ Allergens can be written in different ways ("peanuts", "groundnut", "moongfali")
 Not run yet.
 <!-- eval:end -->
 
-Every request with its result is in `evals/results.md`, and all tool calls are in `evals/results.json`.
+A run saves every request with its result to `evals/results.md`, and all tool calls to `evals/results.json`.
 
 To run it, set `ENFORCE_OPENING_HOURS=false`, `ENABLE_GROUP=true` and `ENABLE_SUGGESTIONS=true` in `api/.env`, `ENABLE_HINGLISH=true` in `web/.env.local`, start the API, then:
 
@@ -113,7 +163,20 @@ The scoring is plain code (`evals/score.ts`), not an LLM. It looks up each dish 
 
 ## Trying it out
 
-First get a token. In PowerShell, with the API running:
+### Test logins
+
+`npm run db:seed -w api` creates these. The password for both is `genie-demo`.
+
+| Email | Diet | Allergy | City |
+|---|---|---|---|
+| `veg@example.com` | Vegetarian | Peanuts | Bengaluru |
+| `nonveg@example.com` | Non-vegetarian | Shellfish | Bengaluru |
+
+They're public, so someone else may be using the same cart. Sign up for your own account if that gets in the way.
+
+### Test token
+
+For MCP clients. In PowerShell, with the API running (use the live url to test the live one):
 
 ```powershell
 $body = '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
@@ -161,3 +224,33 @@ Go to Settings > Developer > Edit Config and add this, with your token:
 Don't add a space after `Authorization:`, it breaks on Windows.
 
 Quit Claude Desktop completely (also from the system tray), open it again and ask something like "find me a veg dinner under 400 and order it". It should show you the order and wait for a yes. Then ask it to add the Chettinad Chicken from R001, which it shouldn't be able to do.
+
+## Deploy
+
+The API runs on Render and the web app on Vercel.
+
+1. **API:** on Render, choose New > Blueprint and pick this repo (it reads `render.yaml`). Paste the direct Neon url when it asks for `DATABASE_URL`. It runs the migrations by itself.
+2. **Data:** run `npm run db:seed -w api` once from your computer, with the same `DATABASE_URL` in `api/.env`.
+3. **Web:** on Vercel, import the repo and set the root directory to `web`. Add `API_URL` (the Render url, no slash at the end), `GOOGLE_GENERATIVE_AI_API_KEY`, `ENABLE_HINGLISH=true` and `ENABLE_VOICE=true`.
+4. Go through [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
+
+On Render's free plan the API goes to sleep when nobody uses it, so the first request after a break can take a minute. Orders catch up when it wakes, because the simulator works from saved times.
+
+## AI usage
+
+I used Claude Code (Anthropic) for almost all of this project. It wrote the code, the tests and these docs from my prompts, one phase at a time.
+
+| Phase | What I asked for | What the AI did |
+|---|---|---|
+| 1 | Repo, schema, seed, auth, test tokens | Wrote it, helped set up Neon and Render config |
+| 2 | Services, REST routes, order states, simulator, CI | Wrote it with tests, one small commit at a time |
+| 3 | MCP server | Wrote it and tested it with MCP Inspector |
+| 4 | Guardrails | Wrote the module and the tests that try to break it |
+| 5 | Chat app | Designed and built it, tested it in Chrome with a scripted model |
+| 6 | Hinglish, suggestions, voice, group orders | Built each one behind a flag |
+| 7 | Evals | Wrote the runner and the scoring |
+| 8 | Docs | Wrote them and checked the git history for secrets |
+
+- **What I did:** chose the stack, planned the phases, set the rules (guardrails in code, a shared service layer, validate every input) and made the commits.
+- **Mistakes found by testing:** the prompt and the code disagreed on how the second yes above ₹2000 works, an allergy mentioned only in chat wasn't checked anywhere, and the evals showed that the API accepts orders from another city.
+- **AI inside the app:** Genie uses Gemini, and the provider can be changed. The guardrails and the eval scoring don't use an LLM.
