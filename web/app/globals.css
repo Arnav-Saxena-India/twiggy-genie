@@ -314,22 +314,22 @@ nav {
     conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 16px 8px repeat-x;
 }
 
-.bill h2 {
+.bill-body h2 {
   margin-bottom: 0.75rem;
   font-size: 1.75rem;
 }
 
-.bill p {
+.bill-body p {
   margin: 0;
 }
 
-.bill ul {
+.bill-body ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.bill li {
+.bill-body li {
   display: grid;
   grid-template-columns: 1rem 1fr auto;
   align-items: center;
@@ -342,11 +342,74 @@ nav {
   font-variant-numeric: tabular-nums;
 }
 
-.bill .total {
+.bill-body .total {
   display: flex;
   justify-content: space-between;
   margin-top: 0.75rem;
   font: 600 1.75rem/1.1 var(--font-sign), sans-serif;
+}
+
+.bill-body small,
+.menu small {
+  display: block;
+}
+
+.bill-body .split li {
+  grid-template-columns: 1fr auto;
+}
+
+.split,
+.host {
+  margin-top: 1rem;
+}
+
+.host h3,
+.split h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.host div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0;
+}
+
+.news {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  color: var(--carbon);
+}
+
+/* page for friends */
+
+.group h2 {
+  margin-top: 1.5rem;
+  font-size: 1.5rem;
+}
+
+.group .bill-body {
+  color: var(--carbon);
+}
+
+.group .bill-body h2 {
+  margin-top: 0;
+}
+
+.menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu li {
+  display: grid;
+  grid-template-columns: 1rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--steel-dark);
 }
 
 /* the veg / non-veg marks printed on food packets in India */
@@ -395,7 +458,7 @@ nav {
     color: var(--carbon);
   }
 
-  .bill-body {
+  .bill .bill-body {
     display: none;
     mask: none;
   }
