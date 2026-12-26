@@ -20,6 +20,8 @@ services:
         value: "false"
       - key: ENABLE_SUGGESTIONS
         value: "true"
+      - key: ENABLE_GROUP
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET

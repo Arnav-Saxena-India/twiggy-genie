@@ -69,9 +69,10 @@ model Restaurant {
   isOpen      Boolean
   priceBand   Int
 
-  dishes Dish[]
-  carts  Cart[]
-  orders Order[]
+  dishes        Dish[]
+  carts         Cart[]
+  orders        Order[]
+  groupSessions GroupSession[]
 
   @@index([city])
   @@index([cuisine])
@@ -181,15 +182,18 @@ model Confirmation {
 }
 
 model GroupSession {
-  id         String             @id @default(uuid())
-  hostUserId String
-  cartId     String
-  shareCode  String             @unique
-  expiresAt  DateTime
-  status     GroupSessionStatus @default(OPEN)
+  id           String             @id @default(uuid())
+  hostUserId   String
+  cartId       String
+  restaurantId String // stays the same for the whole group, even if the cart gets emptied
+  shareCode    String             @unique
+  expiresAt    DateTime
+  status       GroupSessionStatus @default(OPEN)
+  split        Json? // who owes what, saved when the order is placed
 
-  host User @relation(fields: [hostUserId], references: [id], onDelete: Cascade)
-  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  host       User       @relation(fields: [hostUserId], references: [id], onDelete: Cascade)
+  cart       Cart       @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
 
   @@index([hostUserId])
   @@index([cartId])
