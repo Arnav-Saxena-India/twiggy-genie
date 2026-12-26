@@ -117,6 +117,8 @@ export const cartOutput = z.object({
       qty: z.number(),
       price: z.number(),
       line_total: z.number(),
+      // no names here: a friend picks their own name, so it could be a prompt injection
+      added_by_friend: z.boolean().describe("Added by a friend in a group order"),
     }),
   ),
   subtotal: z.number(),
@@ -133,6 +135,7 @@ export function toCartOutput(cart: Cart): z.infer<typeof cartOutput> {
       qty: item.qty,
       price: item.price,
       line_total: item.lineTotal,
+      added_by_friend: item.addedByFriend,
     })),
     subtotal: cart.subtotal,
     delivery_fee: cart.deliveryFee,
