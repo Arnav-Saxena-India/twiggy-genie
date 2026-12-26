@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   try {
     const result = streamText({
       model: getModel(),
-      instructions: systemPrompt(user),
+      instructions: systemPrompt(user, process.env.ENABLE_HINGLISH === "true"),
       // a stopped reply can leave a tool call without a result
       messages: await convertToModelMessages(messages.data, { ignoreIncompleteToolCalls: true }),
       tools: guardPlaceOrder(await mcp.tools(), messages.data),

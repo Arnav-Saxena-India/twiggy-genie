@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ToolSet, UIMessage } from "ai";
 import { guardPlaceOrder } from "./confirmGuard";
+import { systemPrompt } from "./prompt";
 import { summariseTool } from "./toolSummary";
 
 const user = (text: string) => ({ id: text, role: "user", parts: [{ type: "text", text }] }) as UIMessage;
@@ -68,4 +69,12 @@ test("tool cards show guardrail flags", () => {
 
   const preview = { total: 2088, eta_minutes: 35, over_budget: true, needs_high_value_confirm: true };
   assert.equal(summariseTool("preview_order", { content: [], structuredContent: preview }).flags.length, 2);
+});
+
+test("hinglish rules are only in the prompt when the flag is on", () => {
+  const profile = { diet: "veg", allergens: ["peanut"], city: "Pune", defaultBudget: null };
+  assert.match(systemPrompt(profile, true), /teekha/);
+  assert.doesNotMatch(systemPrompt(profile, true), /Reply in English\./);
+  assert.doesNotMatch(systemPrompt(profile, false), /teekha/);
+  assert.match(systemPrompt(profile, false), /Reply in English\./);
 });
