@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ALLERGENS, CITIES } from "./constants.js";
 import { Diet } from "./generated/prisma/client.js";
+import { normaliseAllergen } from "./services/guardrails.js";
 
 // "pune" -> "Pune"
 const city = z.string().transform((value, ctx) => {
@@ -14,7 +15,7 @@ const city = z.string().transform((value, ctx) => {
 
 // Reject unknown allergens. If we saved a typo it would never match a dish and the user
 // would think they are protected.
-const allergen = z.string().trim().toLowerCase().pipe(z.enum(ALLERGENS));
+const allergen = z.string().transform(normaliseAllergen).pipe(z.enum(ALLERGENS));
 
 const diet = z.enum(Diet);
 const budget = z.number().int().positive().max(1_000_000);
