@@ -1,6 +1,7 @@
 import { prisma } from "../db.js";
 import { AppError } from "../errors.js";
 import type { OrderStatus } from "../generated/prisma/client.js";
+import { publishOrderEvent } from "../orderEvents.js";
 import type { PlaceOrderInput } from "../schemas.js";
 import type { AuthUser } from "./authService.js";
 import { assertCanOrder, describeCart, getCartItems, lockCart } from "./cartService.js";
@@ -16,7 +17,7 @@ const orderDetails = {
 
 // Only works if the cart is still the same one the user confirmed.
 export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
-  return prisma.$transaction(async (tx) => {
+  const order = await prisma.$transaction(async (tx) => {
     // lock first, so the same confirmation can't be used twice at the same time
     await lockCart(tx, user.id);
 
@@ -64,16 +65,22 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
     await tx.cart.update({ where: { userId: user.id }, data: { restaurantId: null } });
     return order;
   });
+
+  // after the transaction, so nobody hears about an order that got rolled back
+  publishOrderEvent({ userId: user.id, orderId: order.id, status: order.status });
+  return order;
 }
 
 // Every status change goes through here. Returns false if the status already changed.
 export async function changeStatus(orderId: string, from: OrderStatus, to: OrderStatus, at: Date) {
   assertTransition(from, to);
-  const updated = await prisma.order.updateMany({
+  const [updated] = await prisma.order.updateManyAndReturn({
     where: { id: orderId, status: from },
     data: { status: to, [TIMESTAMP_COLUMN[to]]: at },
   });
-  return updated.count === 1;
+  if (!updated) return false;
+  publishOrderEvent({ userId: updated.userId, orderId, status: to });
+  return true;
 }
 
 export async function trackOrder(user: AuthUser, orderId: string) {
@@ -92,4 +99,13 @@ export async function cancelOrder(user: AuthUser, orderId: string) {
   const cancelled = await changeStatus(order.id, order.status, "CANCELLED", new Date());
   if (!cancelled) throw new AppError(409, "The order status just changed. Try again");
   return trackOrder(user, orderId);
+}
+
+// Orders from the last hour, so a chat that just opened can show where they are.
+export function getRecentOrders(user: AuthUser) {
+  return prisma.order.findMany({
+    where: { userId: user.id, placedAt: { gte: new Date(Date.now() - 60 * 60_000) } },
+    orderBy: { placedAt: "asc" },
+    select: { id: true, status: true },
+  });
 }
