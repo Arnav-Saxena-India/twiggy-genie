@@ -2,15 +2,15 @@ import { createHash } from "node:crypto";
 import { prisma } from "../db.js";
 import { AppError } from "../errors.js";
 import type { AuthUser } from "./authService.js";
-import { assertCanOrder, type CartItemWithDish, describeCart, getCartItems } from "./cartService.js";
+import { assertItemAllowed, type CartItemWithDish, describeCart, getCartItems } from "./cartService.js";
 import { etaMinutes } from "./eta.js";
 import { isHighValue, isOverBudget } from "./guardrails.js";
 
 const CONFIRMATION_MINUTES = 5;
 
-// If a dish, qty or price changes, the hash changes.
+// If a dish, qty, price or the person who added it changes, the hash changes.
 export function hashCart(items: CartItemWithDish[]) {
-  const lines = items.map((item) => `${item.dishId}:${item.qty}:${item.dish.price}`).sort();
+  const lines = items.map((item) => `${item.dishId}:${item.qty}:${item.dish.price}:${item.addedByUserId}`).sort();
   return createHash("sha256").update(lines.join("|")).digest("hex");
 }
 
@@ -24,7 +24,7 @@ export function cartEtaMinutes(user: AuthUser, items: CartItemWithDish[]) {
 export async function previewOrder(user: AuthUser) {
   const items = await getCartItems(prisma, user.id);
   if (items.length === 0) throw new AppError(409, "Your cart is empty");
-  for (const item of items) assertCanOrder(user, item.dish);
+  for (const item of items) assertItemAllowed(user, item);
 
   const cart = describeCart(items);
   const confirmation = await prisma.confirmation.create({

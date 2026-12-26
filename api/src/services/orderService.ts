@@ -4,7 +4,7 @@ import type { OrderStatus } from "../generated/prisma/client.js";
 import { publishOrderEvent } from "../orderEvents.js";
 import type { PlaceOrderInput } from "../schemas.js";
 import type { AuthUser } from "./authService.js";
-import { assertCanOrder, describeCart, getCartItems, lockCart } from "./cartService.js";
+import { activeGroup, assertItemAllowed, describeCart, getCartItems, lockCart } from "./cartService.js";
 import { cartEtaMinutes, hashCart } from "./confirmationService.js";
 import { HIGH_VALUE_LIMIT, isHighValue } from "./guardrails.js";
 import { assertTransition, TIMESTAMP_COLUMN } from "./orderStatus.js";
@@ -34,7 +34,7 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
     if (items.length === 0 || hashCart(items) !== confirmation.cartHash) {
       throw new AppError(409, "The cart changed after the preview. Preview the order again");
     }
-    const { total } = describeCart(items);
+    const { total, split } = describeCart(items);
     if (isHighValue(total) && !input.confirmHighValue) {
       throw new AppError(
         409,
@@ -42,7 +42,7 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
       );
     }
     // check again, the restaurant may have closed or the profile may have changed
-    for (const item of items) assertCanOrder(user, item.dish);
+    for (const item of items) assertItemAllowed(user, item);
 
     const now = new Date();
     await tx.confirmation.update({ where: { id: confirmation.id }, data: { usedAt: now } });
@@ -59,6 +59,9 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
       },
       include: orderDetails,
     });
+
+    // the cart is about to be emptied, so save who owes what for the friends
+    await tx.groupSession.updateMany({ where: activeGroup(user.id), data: { status: "PLACED", split } });
 
     // empty the cart
     await tx.cartItem.deleteMany({ where: { id: { in: items.map((item) => item.id) } } });
