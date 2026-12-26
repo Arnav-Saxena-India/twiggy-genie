@@ -1,0 +1,10 @@
+{
+  "name": "evals",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../web/.env.local --import tsx run.ts",
+    "test": "node --import tsx --test score.test.ts",
+    "check": "tsc -p ."
+  }
+}

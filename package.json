@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "api",
-    "web"
+    "web",
+    "evals"
   ],
   "dependencies": {
     "@neon/config": "^1.19.0",
