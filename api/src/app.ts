@@ -3,6 +3,7 @@ import { errorHandler } from "./errors.js";
 import { authRouter } from "./routes/auth.js";
 import { cartRouter } from "./routes/cart.js";
 import { evalRouter } from "./routes/eval.js";
+import { groupsRouter } from "./routes/groups.js";
 import { mcpRouter } from "./routes/mcp.js";
 import { meRouter } from "./routes/me.js";
 import { ordersRouter } from "./routes/orders.js";
@@ -23,6 +24,7 @@ app.use("/api/eval", evalRouter);
 app.use("/api/restaurants", restaurantsRouter);
 app.use("/api/cart", cartRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/groups", groupsRouter);
 app.use("/mcp", mcpRouter);
 
 app.use((_req, res) => {
