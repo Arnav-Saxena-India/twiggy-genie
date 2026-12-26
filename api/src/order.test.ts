@@ -5,7 +5,7 @@ import { prisma } from "./db.js";
 import { createEvalToken, getUserFromToken } from "./services/authService.js";
 import { addToCart, viewCart } from "./services/cartService.js";
 import { previewOrder } from "./services/confirmationService.js";
-import { placeOrder } from "./services/orderService.js";
+import { cancelOrder, changeStatus, placeOrder, trackOrder } from "./services/orderService.js";
 import { dueChanges } from "./simulator.js";
 
 // Pretend it is 12:00 IST, so the tests also pass at night when restaurants are closed.
@@ -96,4 +96,40 @@ test("the simulator catches up from timestamps after a restart", async () => {
   ]);
   assert.equal(dueChanges(order, secondsLater(3600)).at(-1)?.to, "DELIVERED");
   assert.deepEqual(dueChanges({ ...order, status: "CANCELLED", cancelledAt: NOON }, secondsLater(3600)), []);
+});
+
+async function createOrder(user: Awaited<ReturnType<typeof createUser>>) {
+  await addToCart(user, "D0001", 1);
+  const { confirmationId } = await previewOrder(user);
+  return placeOrder(user, { confirmationId, confirmHighValue: false });
+}
+
+test("a user cannot track or cancel another user's order", async () => {
+  const owner = await createUser();
+  const stranger = await createUser();
+  const { id } = await createOrder(owner);
+
+  await assert.rejects(trackOrder(stranger, id), { status: 404 });
+  await assert.rejects(cancelOrder(stranger, id), { status: 404 });
+  assert.equal((await trackOrder(owner, id)).status, "PLACED");
+});
+
+test("an order can be cancelled only while PLACED or ACCEPTED", async () => {
+  const user = await createUser();
+  const placed = await createOrder(user);
+  const cancelled = await cancelOrder(user, placed.id);
+  assert.equal(cancelled.status, "CANCELLED");
+  assert.deepEqual(cancelled.cancelledAt, NOON);
+  await assert.rejects(cancelOrder(user, placed.id), { status: 409 });
+  // The simulator read the order as PLACED just before the cancel: it must not revive it.
+  assert.equal(await changeStatus(placed.id, "PLACED", "ACCEPTED", NOON), false);
+
+  const accepted = await createOrder(user);
+  await changeStatus(accepted.id, "PLACED", "ACCEPTED", NOON);
+  assert.equal((await cancelOrder(user, accepted.id)).status, "CANCELLED");
+
+  const preparing = await createOrder(user);
+  await changeStatus(preparing.id, "PLACED", "ACCEPTED", NOON);
+  await changeStatus(preparing.id, "ACCEPTED", "PREPARING", NOON);
+  await assert.rejects(cancelOrder(user, preparing.id), { status: 409 });
 });
