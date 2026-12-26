@@ -62,6 +62,19 @@ Set `ENABLE_VOICE=true` in `web/.env.local`. Press Speak, talk, and your words a
 
 A spoken "yes" isn't special. The order preview stays pinned above the input until you answer, and `web/lib/confirmGuard.ts` only places the order for that exact preview. No preview on screen, no order.
 
+### Group orders
+
+Set `ENABLE_GROUP=true` in `api/.env`. Add a dish, press "Order with friends" on the bill and send the link. It works for 2 hours.
+
+- Friends log in, or join as a guest with just a name, diet and allergies. Their dishes go in the host's cart, marked with who added them.
+- Every dish is checked against the food rules of the person who added it, again at the preview and again when the order is placed.
+- The group stays with one restaurant. Friends can only remove their own dishes.
+- Only the host can lock the group, preview and place the order. If anyone changes something after the preview, it has to be previewed again.
+- The bill shows who pays what, with the delivery fee shared equally. Friends can still see it after the order is placed.
+- The host sees "Riya added Masala Dosa × 1" in the chat right away.
+
+The code is in `api/src/services/groupService.ts`. Friends' names are never sent to the model, because anyone could type instructions there.
+
 ## MCP tools
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`, `get_usual`
