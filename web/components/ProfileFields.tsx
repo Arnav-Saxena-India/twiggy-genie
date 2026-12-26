@@ -1,0 +1,79 @@
+export type Profile = {
+  name: string;
+  address: string;
+  city: string;
+  diet: string;
+  allergens: string[];
+  defaultBudget: number | null;
+};
+
+const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+const DIETS = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-vegetarian" };
+const ALLERGENS = {
+  gluten: "Gluten",
+  dairy: "Milk",
+  peanut: "Peanuts",
+  tree_nut: "Tree nuts",
+  soy: "Soy",
+  egg: "Egg",
+  shellfish: "Shellfish",
+};
+
+// Used on both the signup and the profile page.
+export function ProfileFields({ profile }: { profile?: Profile }) {
+  return (
+    <>
+      <label>
+        Name
+        <input name="name" autoComplete="name" required maxLength={100} defaultValue={profile?.name} />
+      </label>
+      <label>
+        Delivery address
+        <input name="address" autoComplete="street-address" required maxLength={300} defaultValue={profile?.address} />
+      </label>
+      <label>
+        City
+        <select name="city" defaultValue={profile?.city}>
+          {CITIES.map((city) => (
+            <option key={city}>{city}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Diet
+        <select name="diet" defaultValue={profile?.diet}>
+          {Object.entries(DIETS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset>
+        <legend>Allergies</legend>
+        {Object.entries(ALLERGENS).map(([value, label]) => (
+          <label key={value} className="check">
+            <input type="checkbox" name="allergens" value={value} defaultChecked={profile?.allergens.includes(value)} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        Budget per order in ₹ (optional)
+        <input name="defaultBudget" type="number" min={1} max={1000000} defaultValue={profile?.defaultBudget ?? ""} />
+      </label>
+    </>
+  );
+}
+
+export function readProfile(form: FormData) {
+  const budget = form.get("defaultBudget");
+  return {
+    name: form.get("name"),
+    address: form.get("address"),
+    city: form.get("city"),
+    diet: form.get("diet"),
+    allergens: form.getAll("allergens"),
+    defaultBudget: budget ? Number(budget) : null,
+  };
+}
