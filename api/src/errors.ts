@@ -18,6 +18,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
   if (err instanceof AppError) {
+    // HTTP requires a 401 to say which kind of login is expected.
+    if (err.status === 401) res.set("WWW-Authenticate", "Bearer");
     res.status(err.status).json({ error: err.message });
     return;
   }
