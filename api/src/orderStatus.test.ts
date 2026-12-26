@@ -11,7 +11,7 @@ test("only the listed status changes are allowed", () => {
         assertTransition(from, to);
         allowed.push(`${from} > ${to}`);
       } catch {
-        // Not allowed, so it must be missing from the list below.
+        // not allowed
       }
     }
   }

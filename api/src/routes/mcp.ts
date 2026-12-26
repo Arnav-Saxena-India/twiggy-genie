@@ -6,8 +6,7 @@ import { requireAuth } from "../middleware/auth.js";
 
 export const mcpRouter = Router();
 
-// Every request gets its own MCP server for the user in its token, so nothing is shared
-// between users and nothing is lost when the API restarts.
+// New MCP server for every request, so nothing is shared between users.
 mcpRouter.all("/", requireAuth, async (req, res) => {
   const handler = createMcpHandler(() => createMcpServer(req.user!));
   await toNodeHandler(handler)(req, res, req.body);

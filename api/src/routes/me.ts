@@ -13,6 +13,6 @@ meRouter.get("/", (req, res) => {
 
 meRouter.put("/", async (req, res) => {
   const input = updateProfileSchema.parse(req.body);
-  // requireAuth ran first, so req.user is always set here.
+  // user is always set after requireAuth
   res.json({ user: await updateProfile(req.user!.id, input) });
 });

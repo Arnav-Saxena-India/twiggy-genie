@@ -1,6 +1,5 @@
-// The output schema of every tool, with the function that turns a service result into it.
-// Restaurant descriptions are left out on purpose: some contain prompt injections, so the model
-// never gets to read them.
+// Output schema for each tool + a function to convert our data into it.
+// NOTE: restaurant descriptions are left out on purpose, some of them have prompt injections.
 import { z } from "zod";
 import { OrderStatus, VegType } from "../generated/prisma/client.js";
 import type { AuthUser } from "../services/authService.js";

@@ -4,6 +4,6 @@ import { defineConfig } from "prisma/config";
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations" },
-  // Not Prisma's env() helper: that throws during "prisma generate", which needs no database.
+  // env() from prisma throws when this is missing, and "prisma generate" doesn't need it
   datasource: { url: process.env.DATABASE_URL ?? "" },
 });

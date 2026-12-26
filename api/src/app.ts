@@ -12,7 +12,7 @@ export const app = express();
 
 app.use(express.json());
 
-// Does not touch the database: Render calls this often, which would stop Neon from sleeping.
+// no db call here, Render pings this a lot and it would keep Neon awake
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });

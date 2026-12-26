@@ -10,7 +10,7 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   CANCELLED: [],
 };
 
-// The Order column that records when each status began.
+// which Order column stores the time of each status
 export const TIMESTAMP_COLUMN = {
   PLACED: "placedAt",
   ACCEPTED: "acceptedAt",

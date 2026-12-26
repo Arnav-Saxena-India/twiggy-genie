@@ -16,8 +16,7 @@ function fitsDiet(diet: Diet, dish: DishFacts) {
   }
 }
 
-// Returns why the user must not eat this dish, or null if it is safe.
-// Uses only structured fields, never restaurant text, so a description cannot change the answer.
+// Returns the reason the user can't have this dish, or null if it's fine.
 export function whyUnsafe(user: Profile, dish: DishFacts) {
   const found = dish.allergens.filter((allergen) => user.allergens.includes(allergen));
   if (found.length > 0) return `${dish.name} contains ${found.join(", ")}, which you are allergic to`;

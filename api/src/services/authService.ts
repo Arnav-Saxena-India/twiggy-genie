@@ -24,7 +24,7 @@ export async function signup(input: SignupInput) {
     const user = await prisma.user.create({ data: { ...profile, lat, lng, passwordHash } });
     return { token: createToken(user.id), user };
   } catch (err) {
-    // P2002 = unique constraint failed, and email is the only unique field here.
+    // P2002 = unique constraint failed, which can only be the email
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       throw new AppError(409, "Email is already registered");
     }
@@ -37,7 +37,7 @@ export async function login(input: LoginInput) {
     where: { email: input.email },
     omit: { passwordHash: false },
   });
-  // Same message for both cases, so the reply does not reveal which emails exist.
+  // same message for both, so nobody can check which emails exist
   if (!found || !(await bcrypt.compare(input.password, found.passwordHash))) {
     throw new AppError(401, "Wrong email or password");
   }
@@ -45,7 +45,7 @@ export async function login(input: LoginInput) {
   return { token: createToken(user.id), user };
 }
 
-// Creates a fresh user for the contest's automated tests.
+// new user for the contest's automated tests
 export async function createEvalToken(input: EvalTokenInput) {
   const { token } = await signup({
     email: `eval-${randomUUID()}@example.com`,
@@ -60,7 +60,7 @@ export async function createEvalToken(input: EvalTokenInput) {
   return { token };
 }
 
-// Used by the REST middleware now and by the MCP server later.
+// used for both REST and MCP
 export async function getUserFromToken(token: string) {
   let userId: string;
   try {

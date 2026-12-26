@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ALLERGENS, CITIES } from "./constants.js";
 import { Diet } from "./generated/prisma/client.js";
 
-// Accepts any letter case and returns the dataset spelling, e.g. "pune" becomes "Pune".
+// "pune" -> "Pune"
 const city = z.string().transform((value, ctx) => {
   const match = CITIES.find((name) => name.toLowerCase() === value.trim().toLowerCase());
   if (!match) {
@@ -12,14 +12,15 @@ const city = z.string().transform((value, ctx) => {
   return match;
 });
 
-// Unknown allergens are rejected: saving one that matches no dish would protect nobody.
+// Reject unknown allergens. If we saved a typo it would never match a dish and the user
+// would think they are protected.
 const allergen = z.string().trim().toLowerCase().pipe(z.enum(ALLERGENS));
 
 const diet = z.enum(Diet);
 const budget = z.number().int().positive().max(1_000_000);
 const email = z.string().trim().toLowerCase().pipe(z.email());
 
-// bcrypt ignores everything after 72 bytes, so longer passwords are rejected.
+// bcrypt ignores everything after 72 bytes
 const password = z
   .string()
   .min(8)
@@ -63,7 +64,7 @@ export const evalTokenSchema = z.object({
   budget: budget.nullish(),
 });
 
-// Query strings arrive as text, so numbers and booleans are converted here.
+// query params are always strings, so convert them
 export const searchSchema = z.object({
   city: city.optional(),
   cuisine: z.string().trim().min(1).max(50).optional(),

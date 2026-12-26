@@ -5,14 +5,14 @@ import type { AuthUser } from "./authService.js";
 import { etaMinutes } from "./eta.js";
 import { isOpenAt } from "./openingHours.js";
 
-// Finds restaurants that have at least one dish matching the dish filters (vegOnly, maxPrice).
+// vegOnly and maxPrice are about dishes: the restaurant needs at least one that matches both.
 export async function searchRestaurants(user: AuthUser, filters: SearchInput) {
   const matchingDish = {
     vegType: filters.vegOnly ? ("veg" as const) : undefined,
     price: { lte: filters.maxPrice },
   };
 
-  // Prisma skips any filter whose value is undefined.
+  // undefined filters are ignored by Prisma
   const restaurants = await prisma.restaurant.findMany({
     where: {
       city: filters.city ?? user.city,
@@ -21,7 +21,7 @@ export async function searchRestaurants(user: AuthUser, filters: SearchInput) {
       dishes: { some: matchingDish },
     },
     include: {
-      // Only the quickest matching dish: its prep time gives the restaurant's best ETA.
+      // quickest matching dish, for the ETA
       dishes: { where: matchingDish, orderBy: { prepMinutes: "asc" }, take: 1 },
     },
     orderBy: [{ rating: "desc" }, { id: "asc" }],

@@ -6,6 +6,6 @@ const adapter = new PrismaPg({ connectionString: config.DATABASE_URL });
 
 export const prisma = new PrismaClient({
   adapter,
-  // Leave the password hash out of every query unless a query asks for it.
+  // never return the password hash unless a query asks for it
   omit: { user: { passwordHash: true } },
 });

@@ -61,11 +61,11 @@ model Restaurant {
   name        String
   city        String
   cuisine     String
-  description String // untrusted text: some contain prompt injections
+  description String // don't trust this, some have prompt injections
   lat         Float
   lng         Float
   rating      Float
-  openHours   String // e.g. "10:00-23:00", can cross midnight: "18:00-02:00"
+  openHours   String // "10:00-23:00", can go past midnight like "18:00-02:00"
   isOpen      Boolean
   priceBand   Int
 
@@ -123,8 +123,7 @@ model CartItem {
   dish    Dish @relation(fields: [dishId], references: [id])
   addedBy User @relation(fields: [addedByUserId], references: [id], onDelete: Cascade)
 
-  // The same person adding the same dish again raises qty instead of adding a row.
-  // This also indexes cartId, because it is the first column.
+  // same dish added twice = higher qty, not a new row
   @@unique([cartId, dishId, addedByUserId])
   @@index([dishId])
   @@index([addedByUserId])
@@ -158,7 +157,7 @@ model OrderItem {
   orderId String
   dishId  String
   qty     Int
-  price   Int // price of one dish when the order was placed
+  price   Int // price when the order was placed
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   dish  Dish  @relation(fields: [dishId], references: [id])
@@ -170,10 +169,10 @@ model OrderItem {
 model Confirmation {
   id                    String    @id @default(uuid())
   userId                String
-  cartHash              String // fingerprint of the cart the user saw
+  cartHash              String // hash of the cart the user saw
   total                 Int
   expiresAt             DateTime
-  usedAt                DateTime? // set once, so an id cannot place two orders
+  usedAt                DateTime? // an id only works once
   needsHighValueConfirm Boolean   @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

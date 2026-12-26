@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import { AppError } from "../errors.js";
 import { type AuthUser, getUserFromToken } from "../services/authService.js";
 
-// Tells TypeScript that requests can carry a user.
+// adds req.user to the Express types
 declare global {
   namespace Express {
     interface Request {

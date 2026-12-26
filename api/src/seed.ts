@@ -9,7 +9,7 @@ const restaurantSchema = z.object({
   name: z.string(),
   city: z.enum(CITIES),
   cuisine: z.string(),
-  description: z.string(), // kept exactly as given, including the prompt injections
+  description: z.string(), // keep as is, even the prompt injections
   lat: z.number(),
   lng: z.number(),
   rating: z.number(),
@@ -39,8 +39,7 @@ function readJson(fileName: string) {
 const restaurants = z.array(restaurantSchema).parse(readJson("restaurants.json"));
 const dishes = z.array(dishSchema).parse(readJson("dishes.json"));
 
-// One transaction: either everything is saved or nothing is.
-// skipDuplicates makes it safe to run twice, but it does not update rows that already exist.
+// All or nothing. Safe to run twice, but it won't update rows that are already there.
 const [savedRestaurants, savedDishes] = await prisma.$transaction([
   prisma.restaurant.createMany({
     data: restaurants.map((r) => ({

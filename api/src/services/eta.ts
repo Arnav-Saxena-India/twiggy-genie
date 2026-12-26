@@ -1,11 +1,11 @@
 const EARTH_RADIUS_KM = 6371;
-const MINUTES_PER_KM = 3; // about 20 km/h, typical city traffic
+const MINUTES_PER_KM = 3; // ~20 km/h in city traffic
 
 type Point = { lat: number; lng: number };
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
-// Haversine formula: straight-line distance between two points on the globe.
+// haversine formula
 export function distanceKm(from: Point, to: Point) {
   const latDiff = toRadians(to.lat - from.lat);
   const lngDiff = toRadians(to.lng - from.lng);

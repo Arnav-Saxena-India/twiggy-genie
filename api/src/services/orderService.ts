@@ -7,16 +7,16 @@ import { assertCanOrder, describeCart, getCartItems, lockCart } from "./cartServ
 import { cartEtaMinutes, hashCart } from "./confirmationService.js";
 import { assertTransition, TIMESTAMP_COLUMN } from "./orderStatus.js";
 
-// What callers see with an order: the restaurant's name and each dish's name.
+// also load the restaurant and dish names
 const orderDetails = {
   restaurant: { select: { id: true, name: true } },
   items: { include: { dish: { select: { name: true } } } },
 } as const;
 
-// Turns the cart into an order, but only if it is still the cart the user confirmed.
+// Only works if the cart is still the same one the user confirmed.
 export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
   return prisma.$transaction(async (tx) => {
-    // Two requests with the same confirmation id run one after the other, so only one can use it.
+    // lock first, so the same confirmation can't be used twice at the same time
     await lockCart(tx, user.id);
 
     const confirmation = await tx.confirmation.findFirst({
@@ -38,7 +38,7 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
         `The total is ₹${confirmation.total}, which is above ₹2000. Ask the user to confirm this amount, then try again with the high-value confirmation set to true`,
       );
     }
-    // Checked again because the restaurant may have closed or the profile may have changed.
+    // check again, the restaurant may have closed or the profile may have changed
     for (const item of items) assertCanOrder(user, item.dish);
 
     const now = new Date();
@@ -57,14 +57,14 @@ export async function placeOrder(user: AuthUser, input: PlaceOrderInput) {
       include: orderDetails,
     });
 
-    // Delete exactly the items that were ordered, then free the cart for any restaurant.
+    // empty the cart
     await tx.cartItem.deleteMany({ where: { id: { in: items.map((item) => item.id) } } });
     await tx.cart.update({ where: { userId: user.id }, data: { restaurantId: null } });
     return order;
   });
 }
 
-// The only way an order changes status. Returns false if someone else changed it first.
+// Every status change goes through here. Returns false if the status already changed.
 export async function changeStatus(orderId: string, from: OrderStatus, to: OrderStatus, at: Date) {
   assertTransition(from, to);
   const updated = await prisma.order.updateMany({
@@ -75,7 +75,7 @@ export async function changeStatus(orderId: string, from: OrderStatus, to: Order
 }
 
 export async function trackOrder(user: AuthUser, orderId: string) {
-  // Matching on userId means another user's order is simply not found.
+  // someone else's order is just a 404
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: user.id },
     include: orderDetails,
@@ -84,7 +84,7 @@ export async function trackOrder(user: AuthUser, orderId: string) {
   return order;
 }
 
-// The state machine only allows this from PLACED or ACCEPTED.
+// changeStatus throws if the order is past ACCEPTED
 export async function cancelOrder(user: AuthUser, orderId: string) {
   const order = await trackOrder(user, orderId);
   const cancelled = await changeStatus(order.id, order.status, "CANCELLED", new Date());

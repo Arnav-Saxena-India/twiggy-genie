@@ -1,4 +1,4 @@
-// Uses the seeded database in DATABASE_URL and deletes the users it creates.
+// Needs the seeded database. Test users are deleted at the end.
 import assert from "node:assert/strict";
 import { after, mock, test } from "node:test";
 import { prisma } from "./db.js";
@@ -8,7 +8,7 @@ import { previewOrder } from "./services/confirmationService.js";
 import { cancelOrder, changeStatus, placeOrder, trackOrder } from "./services/orderService.js";
 import { dueChanges } from "./simulator.js";
 
-// Pretend it is 12:00 IST, so the tests also pass at night when restaurants are closed.
+// fake the time as 12:00 IST, otherwise these fail at night when everything is closed
 const NOON = new Date("2026-12-26T06:30:00Z");
 mock.timers.enable({ apis: ["Date"], now: NOON });
 
@@ -40,7 +40,7 @@ test("a confirmation places exactly one order, even with two requests at once", 
 
   const orders = await prisma.order.findMany({ where: { userId: user.id }, include: { items: true } });
   assert.equal(orders.length, 1);
-  assert.equal(orders[0].total, 373); // ₹343 plus ₹30 delivery
+  assert.equal(orders[0].total, 373); // ₹343 + ₹30 delivery
   assert.equal(orders[0].items[0].price, 343);
   assert.equal((await viewCart(user)).items.length, 0);
 });
@@ -76,7 +76,7 @@ test("orders above ₹2000 need a second confirmation", async () => {
 
 test("a profile change after the preview is respected", async () => {
   const user = await createUser();
-  await addToCart(user, "D0003", 1); // contains tree nuts
+  await addToCart(user, "D0003", 1); // has tree nuts
   const { confirmationId } = await previewOrder(user);
   const nowAllergic = { ...user, allergens: ["tree_nut"] };
   await assert.rejects(placeOrder(nowAllergic, { confirmationId, confirmHighValue: false }), { status: 409 });
@@ -121,7 +121,7 @@ test("an order can be cancelled only while PLACED or ACCEPTED", async () => {
   assert.equal(cancelled.status, "CANCELLED");
   assert.deepEqual(cancelled.cancelledAt, NOON);
   await assert.rejects(cancelOrder(user, placed.id), { status: 409 });
-  // The simulator read the order as PLACED just before the cancel: it must not revive it.
+  // simulator still thinks it is PLACED, it must not bring the order back
   assert.equal(await changeStatus(placed.id, "PLACED", "ACCEPTED", NOON), false);
 
   const accepted = await createOrder(user);

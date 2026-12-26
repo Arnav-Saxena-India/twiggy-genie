@@ -1,4 +1,4 @@
-// Runs the real app against the database in DATABASE_URL and deletes the users it creates.
+// Runs against the real database. Test users are deleted at the end.
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { after, test } from "node:test";
@@ -45,8 +45,8 @@ test("signup, login and profile", async () => {
   const updated = await call("PUT", "/api/me", changes, login.body.token);
   assert.equal(updated.status, 200);
   assert.deepEqual(updated.body.user.allergens, ["peanut"]);
-  assert.equal(updated.body.user.lat, 28.6139); // moved to the centre of Delhi
-  assert.equal(updated.body.user.name, "Asha"); // not sent, so unchanged
+  assert.equal(updated.body.user.lat, 28.6139); // Delhi centre
+  assert.equal(updated.body.user.name, "Asha"); // unchanged
 });
 
 test("eval token creates a new user with the given profile", async () => {
@@ -64,7 +64,7 @@ test("eval token creates a new user with the given profile", async () => {
   assert.equal(me.city, "Mumbai");
   assert.equal(me.defaultBudget, 500);
 
-  // Most profiles in intents.json have no budget.
+  // most profiles in intents.json have no budget
   const noBudget = await call("POST", "/api/eval/token", { diet: "veg", allergens: [], city: "Pune" });
   assert.equal(noBudget.status, 200);
   createdUserIds.push((await call("GET", "/api/me", undefined, noBudget.body.token)).body.user.id);

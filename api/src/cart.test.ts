@@ -1,4 +1,4 @@
-// Uses the seeded database in DATABASE_URL and deletes the users it creates.
+// Needs the seeded database. Test users are deleted at the end.
 import assert from "node:assert/strict";
 import { after, mock, test } from "node:test";
 import { prisma } from "./db.js";
@@ -6,7 +6,7 @@ import { createEvalToken, getUserFromToken } from "./services/authService.js";
 import { addToCart, removeItem, updateQty, viewCart } from "./services/cartService.js";
 import { whyUnsafe } from "./services/dietRules.js";
 
-// Pretend it is 12:00 IST, so the tests also pass at night when restaurants are closed.
+// fake the time as 12:00 IST, otherwise these fail at night when everything is closed
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T06:30:00Z") });
 
 const createdUserIds: string[] = [];
@@ -42,14 +42,14 @@ test("diet and allergen rules", () => {
   assert.deepEqual(allowed("nonveg", ["shellfish", "egg"]), ["jain", "veg"]);
 });
 
-// From the dataset: D0001 veg ₹343, D0002 nonveg, D0003 contains tree nuts (all R001). D0026 is from R002.
+// D0001 = veg ₹343, D0002 = nonveg, D0003 = has tree nuts (all from R001). D0026 is from R002.
 test("cart totals, quantity and removal", async () => {
   const user = await createUser("veg");
   await addToCart(user, "D0001", 1);
   const cart = await addToCart(user, "D0001", 1);
   assert.equal(cart.items.length, 1);
   assert.equal(cart.subtotal, 686);
-  assert.equal(cart.total, 716); // plus ₹30 delivery
+  assert.equal(cart.total, 716); // + ₹30 delivery
 
   const updated = await updateQty(user, cart.items[0].id, 3);
   assert.equal(updated.subtotal, 1029);
@@ -79,7 +79,7 @@ test("a cart holds one restaurant, even with two requests at once", async () => 
   const otherDish = cart.items[0].dishId === "D0001" ? "D0026" : "D0001";
   await assert.rejects(addToCart(user, otherDish, 1), { status: 409, message: /Your cart has dishes from/ });
 
-  // Once the cart is empty, the other restaurant is allowed.
+  // empty the cart and the other restaurant works
   await removeItem(user, cart.items[0].id);
   assert.equal((await addToCart(user, otherDish, 1)).items.length, 1);
 });

@@ -5,7 +5,7 @@ import { TIMESTAMP_COLUMN } from "./services/orderStatus.js";
 
 const TICK_MS = 5_000;
 
-// How long an order stays in each status. Much faster than real life, so a demo can show delivery.
+// Time spent in each status. Way faster than real life so it can be shown in a demo.
 const NEXT_STEP: Partial<Record<OrderStatus, { status: OrderStatus; afterSeconds: number }>> = {
   PLACED: { status: "ACCEPTED", afterSeconds: 30 },
   ACCEPTED: { status: "PREPARING", afterSeconds: 30 },
@@ -13,12 +13,12 @@ const NEXT_STEP: Partial<Record<OrderStatus, { status: OrderStatus; afterSeconds
   OUT_FOR_DELIVERY: { status: "DELIVERED", afterSeconds: 60 },
 };
 
-// Works out every status change that should have happened by now, from the saved timestamp.
-// After a restart this returns the missed changes too, each with the time it was due.
+// Every status change that should have happened by now, based on the saved timestamps.
+// If the server was down for a while this also returns the ones it missed.
 export function dueChanges(order: Order, now: Date) {
   const changes: { from: OrderStatus; to: OrderStatus; at: Date }[] = [];
   let status = order.status;
-  let since = order[TIMESTAMP_COLUMN[status]]!; // always set for the current status
+  let since = order[TIMESTAMP_COLUMN[status]]!;
 
   let next = NEXT_STEP[status];
   while (next) {
@@ -39,14 +39,14 @@ export async function advanceOrders(now: Date) {
   for (const order of activeOrders) {
     for (const { from, to, at } of dueChanges(order, now)) {
       const changed = await changeStatus(order.id, from, to, at);
-      if (!changed) break; // for example, the user cancelled it a moment ago
+      if (!changed) break; // probably just got cancelled
     }
   }
 }
 
 export function startSimulator() {
   setInterval(() => {
-    // A failed tick is only logged: the next one catches up from the timestamps.
+    // just log it, the next tick will catch up
     advanceOrders(new Date()).catch((err) => console.error("Simulator failed:", err));
   }, TICK_MS);
 }

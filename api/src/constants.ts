@@ -1,7 +1,7 @@
-// The allergen names used in the dataset.
+// same names as in the dataset
 export const ALLERGENS = ["gluten", "dairy", "peanut", "tree_nut", "soy", "egg", "shellfish"] as const;
 
-// City centres, used when a user gives no exact location. Delivery ETA needs one.
+// fallback location when the user only gives a city (needed for the ETA)
 export const CITY_CENTRES = {
   Bengaluru: { lat: 12.9716, lng: 77.5946 },
   Mumbai: { lat: 19.076, lng: 72.8777 },
