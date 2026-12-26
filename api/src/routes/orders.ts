@@ -1,8 +1,10 @@
 import { Router } from "express";
+import type { OrderStatus } from "../generated/prisma/client.js";
 import { requireAuth } from "../middleware/auth.js";
+import { onOrderEvent } from "../orderEvents.js";
 import { orderParamsSchema, placeOrderSchema } from "../schemas.js";
 import { previewOrder } from "../services/confirmationService.js";
-import { cancelOrder, placeOrder, trackOrder } from "../services/orderService.js";
+import { cancelOrder, getRecentOrders, placeOrder, trackOrder } from "../services/orderService.js";
 
 export const ordersRouter = Router();
 
@@ -15,6 +17,28 @@ ordersRouter.post("/preview", async (req, res) => {
 ordersRouter.post("/", async (req, res) => {
   const input = placeOrderSchema.parse(req.body);
   res.status(201).json({ order: await placeOrder(req.user!, input) });
+});
+
+// Live order status (server-sent events). Has to be above /:orderId or that route catches it.
+ordersRouter.get("/events", async (req, res) => {
+  const user = req.user!;
+  // no-transform stops proxies from compressing it, which would delay the events
+  res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform" });
+  res.flushHeaders();
+
+  const send = (orderId: string, status: OrderStatus) =>
+    res.write(`data: ${JSON.stringify({ orderId, status })}\n\n`);
+  const stopListening = onOrderEvent((event) => {
+    if (event.userId === user.id) send(event.orderId, event.status);
+  });
+  // a comment line now and then, so proxies don't close a quiet connection
+  const keepAlive = setInterval(() => res.write(": ping\n\n"), 25_000);
+  res.on("close", () => {
+    stopListening();
+    clearInterval(keepAlive);
+  });
+
+  for (const order of await getRecentOrders(user)) send(order.id, order.status);
 });
 
 ordersRouter.get("/:orderId", async (req, res) => {
