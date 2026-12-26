@@ -238,19 +238,27 @@ On Render's free plan the API goes to sleep when nobody uses it, so the first re
 
 ## AI usage
 
-I used Claude Code (Anthropic) for almost all of this project. It wrote the code, the tests and these docs from my prompts, one phase at a time.
+I directed this project and Claude Code (Anthropic) was my coding tool. I made the design decisions, and it wrote the code, tests and docs from my prompts, one phase at a time.
 
-| Phase | What I asked for | What the AI did |
+**My part**
+
+- Chose the stack and planned the 8 phases
+- Set the rules the project is built on: guardrails in code instead of in the prompt, one shared service layer, validate every input
+- Decided what each phase had to deliver and wrote the prompts for it
+- Made the commits
+
+**Who did what**
+
+| Phase | Me | Claude Code |
 |---|---|---|
-| 1 | Repo, schema, seed, auth, test tokens | Wrote it, helped set up Neon and Render config |
-| 2 | Services, REST routes, order states, simulator, CI | Wrote it with tests, one small commit at a time |
-| 3 | MCP server | Wrote it and tested it with MCP Inspector |
-| 4 | Guardrails | Wrote the module and the tests that try to break it |
-| 5 | Chat app | Designed and built it, tested it in Chrome with a scripted model |
-| 6 | Hinglish, suggestions, voice, group orders | Built each one behind a flag |
-| 7 | Evals | Wrote the runner and the scoring |
-| 8 | Docs | Wrote them and checked the git history for secrets |
+| 1 | Chose the stack, scoped the repo, schema, seed, auth and test tokens | Wrote it, helped set up Neon and Render config |
+| 2 | Set the shared service layer rule, scoped the routes, order states, simulator and CI | Wrote it with tests |
+| 3 | Scoped the MCP server | Wrote it and tested it with MCP Inspector |
+| 4 | Decided that guardrails live in code | Wrote the module and the tests that try to break it |
+| 5 | Scoped the chat app | Designed and built it, tested it in Chrome with a scripted model |
+| 6 | Asked for Hinglish, suggestions, voice and group orders | Built each one behind a flag |
+| 7 | Asked for the evals | Wrote the runner and the scoring |
+| 8 | Asked for the docs | Wrote them and checked the git history for secrets |
 
-- **What I did:** chose the stack, planned the phases, set the rules (guardrails in code, a shared service layer, validate every input) and made the commits.
 - **Mistakes found by testing:** the prompt and the code disagreed on how the second yes above ₹2000 works, an allergy mentioned only in chat wasn't checked anywhere, and the evals showed that the API accepts orders from another city.
 - **AI inside the app:** Genie uses Gemini, and the provider can be changed. The guardrails and the eval scoring don't use an LLM.
