@@ -4,7 +4,7 @@ Food ordering you can talk to. There's a normal REST API for restaurants, carts 
 
 - `api/` - Express, Prisma and Postgres (Neon). The MCP server lives here too, at `/mcp`
 - `web/` - Genie, the chat app (Next.js and the Vercel AI SDK). It uses the same MCP server as everyone else
-- `evals/` - eval script (not built yet)
+- `evals/` - test requests for the agent. `hinglish-intents.json` uses the same format as `intents.json` in the dataset. The script to run them is not built yet
 
 ## Setup
 
@@ -44,6 +44,10 @@ How it works:
 - Every tool call shows up as a card you can open. The pink bill is your real cart, loaded again after every cart tool.
 - Order status comes from `GET /api/orders/events` (server-sent events). This only works with one API server, because the events are kept in memory.
 
+### Hinglish
+
+Set `ENABLE_HINGLISH=true` in `web/.env.local`. Genie then answers in the language you write in, and knows words like teekha, kam spicy, sasta and jaldi. It only changes the prompt (`web/lib/prompt.ts`). Without it, Genie replies in English.
+
 ## MCP tools
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`, `get_usual`
@@ -56,7 +60,7 @@ The important rules are checked in code, so it doesn't matter what the model tri
 - Some restaurant descriptions in the dataset have prompt injections in them. Descriptions only go out inside an `untrusted_text` field, and if one looks like an instruction it is replaced with the warning "suspicious text ignored".
 - If the total is over your budget, the preview says so.
 
-Allergens can be written in different ways ("peanuts", "groundnut", "moongfali"). All of these checks are in `api/src/services/guardrails.ts`.
+Allergens can be written in different ways ("peanuts", "groundnut", "moongfali"). If someone mentions an allergy in chat that isn't in their profile, the agent can send it as `avoid_allergens` to `get_menu`, `add_to_cart` and `preview_order`, and it gets the same check. This part does depend on the model passing it on, so allergies should go in the profile. All of these checks are in `api/src/services/guardrails.ts`.
 
 ## Trying it out
 
