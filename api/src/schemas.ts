@@ -17,6 +17,14 @@ const city = z.string().transform((value, ctx) => {
 // would think they are protected.
 const allergen = z.string().transform(normaliseAllergen).pipe(z.enum(ALLERGENS));
 
+// allergens someone mentions in chat that may not be in their profile
+export const avoidAllergensSchema = z
+  .array(allergen)
+  .default([])
+  .describe(
+    `Allergens the user mentioned in this chat. The ones in their profile are always checked. One of: ${ALLERGENS.join(", ")}. Common Hindi names like moongfali or kaju work too`,
+  );
+
 const diet = z.enum(Diet);
 const budget = z.number().int().positive().max(1_000_000);
 const email = z.string().trim().toLowerCase().pipe(z.email());

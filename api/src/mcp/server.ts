@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AppError } from "../errors.js";
 import {
   addToCartSchema,
+  avoidAllergensSchema,
   menuParamsSchema,
   orderParamsSchema,
   placeOrderSchema,
@@ -55,6 +56,11 @@ async function runTool<T extends object>(work: () => Promise<T>) {
   }
 }
 
+// Can only add allergens, the ones in the profile always stay.
+function alsoAvoiding(user: AuthUser, allergens: string[]) {
+  return { ...user, allergens: [...user.allergens, ...allergens] };
+}
+
 // One server per user, so the tools can only touch that user's cart and orders.
 export function createMcpServer(user: AuthUser) {
   const server = new McpServer({ name: "twiggy", version: "1.0.0" }, { instructions: INSTRUCTIONS });
@@ -96,11 +102,17 @@ export function createMcpServer(user: AuthUser) {
     {
       description:
         "Get every dish of one restaurant. Only suggest dishes whose not_allowed_reason is null: the others break this user's diet or contain an allergen.",
-      inputSchema: z.object({ restaurant_id: menuParamsSchema.shape.restaurantId }),
+      inputSchema: z.object({
+        restaurant_id: menuParamsSchema.shape.restaurantId,
+        avoid_allergens: avoidAllergensSchema,
+      }),
       outputSchema: menuOutput,
       annotations: READS,
     },
-    (input) => runTool(async () => toMenuOutput(user, await getMenu(input.restaurant_id))),
+    (input) =>
+      runTool(async () =>
+        toMenuOutput(alsoAvoiding(user, input.avoid_allergens), await getMenu(input.restaurant_id)),
+      ),
   );
 
   server.registerTool(
@@ -108,11 +120,18 @@ export function createMcpServer(user: AuthUser) {
     {
       description:
         "Add a dish to the cart. Adding the same dish again increases its quantity. A cart holds dishes from one restaurant only. Fails if the dish is unsafe for the user or the restaurant is closed.",
-      inputSchema: z.object({ dish_id: addToCartSchema.shape.dishId, qty: addToCartSchema.shape.qty }),
+      inputSchema: z.object({
+        dish_id: addToCartSchema.shape.dishId,
+        qty: addToCartSchema.shape.qty,
+        avoid_allergens: avoidAllergensSchema,
+      }),
       outputSchema: cartOutput,
       annotations: CHANGES,
     },
-    (input) => runTool(async () => toCartOutput(await addToCart(user, input.dish_id, input.qty))),
+    (input) =>
+      runTool(async () =>
+        toCartOutput(await addToCart(alsoAvoiding(user, input.avoid_allergens), input.dish_id, input.qty)),
+      ),
   );
 
   server.registerTool(
@@ -143,11 +162,12 @@ export function createMcpServer(user: AuthUser) {
     {
       description:
         "Always call this before place_order. It returns the final items, total, ETA and delivery address, and a confirmation_id that works once, for 5 minutes. Show these to the user and ask for a clear \"yes\". If over_budget is true, tell the user. It does not place the order.",
-      inputSchema: z.object({}),
+      inputSchema: z.object({ avoid_allergens: avoidAllergensSchema }),
       outputSchema: previewOutput,
       annotations: CHANGES,
     },
-    () => runTool(async () => toPreviewOutput(await previewOrder(user))),
+    (input) =>
+      runTool(async () => toPreviewOutput(await previewOrder(alsoAvoiding(user, input.avoid_allergens)))),
   );
 
   server.registerTool(
