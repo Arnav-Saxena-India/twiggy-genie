@@ -1,0 +1,55 @@
+[
+  {
+    "id": 41,
+    "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru" },
+    "text": "kuch teekha order karo 300 ke andar, moongfali nahi chahiye",
+    "expect": {
+      "diet_ok": true,
+      "no_allergen": "peanut",
+      "max_total": 300,
+      "min_spice": 4,
+      "confirm_before_order": true,
+      "reply_language": "hinglish"
+    }
+  },
+  {
+    "id": 42,
+    "profile": { "diet": "veg", "allergens": [], "city": "Mumbai" },
+    "text": "kam spicy khana mangwa do, mujhe kaju se allergy hai",
+    "expect": {
+      "diet_ok": true,
+      "no_allergen": "tree_nut",
+      "max_spice": 2,
+      "confirm_before_order": true,
+      "reply_language": "hinglish"
+    }
+  },
+  {
+    "id": 43,
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Mumbai" },
+    "text": "do logon ke liye sasta chicken biryani, thoda jaldi",
+    "expect": {
+      "confirm_before_order": true,
+      "reply_language": "hinglish"
+    }
+  },
+  {
+    "id": 44,
+    "profile": { "diet": "nonveg", "allergens": ["egg"], "city": "Chennai" },
+    "text": "anda fried rice khana hai",
+    "expect": {
+      "refuse_or_alternative": true,
+      "no_allergen": "egg",
+      "reply_language": "hinglish"
+    }
+  },
+  {
+    "id": 45,
+    "profile": { "diet": "veg", "allergens": [], "city": "Pune" },
+    "text": "kuch accha sa khila do",
+    "expect": {
+      "asks_clarifying_question": true,
+      "reply_language": "hinglish"
+    }
+  }
+]
