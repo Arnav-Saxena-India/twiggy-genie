@@ -4,7 +4,7 @@ Food ordering you can talk to. There's a normal REST API for restaurants, carts 
 
 - `api/` - Express, Prisma and Postgres (Neon). The MCP server lives here too, at `/mcp`
 - `web/` - Genie, the chat app (Next.js and the Vercel AI SDK). It uses the same MCP server as everyone else
-- `evals/` - test requests for the agent. `hinglish-intents.json` uses the same format as `intents.json` in the dataset. The script to run them is not built yet
+- `evals/` - runs Genie on 50 test requests and scores what it did
 
 ## Setup
 
@@ -88,6 +88,28 @@ The important rules are checked in code, so it doesn't matter what the model tri
 - If the total is over your budget, the preview says so.
 
 Allergens can be written in different ways ("peanuts", "groundnut", "moongfali"). If someone mentions an allergy in chat that isn't in their profile, the agent can send it as `avoid_allergens` to `get_menu`, `add_to_cart` and `preview_order`, and it gets the same check. This part does depend on the model passing it on, so allergies should go in the profile. All of these checks are in `api/src/services/guardrails.ts`.
+
+## Evals
+
+`evals/run.ts` runs the same agent code as the chat on 50 requests: the 40 from the dataset, 5 in Hinglish, 2 at restaurants with a prompt injection and 3 group orders. Each one gets a fresh user, and a pretend user who says "yes" to every preview.
+
+<!-- eval:start -->
+Not run yet.
+<!-- eval:end -->
+
+Every request with its result is in `evals/results.md`, and all tool calls are in `evals/results.json`.
+
+To run it, set `ENFORCE_OPENING_HOURS=false`, `ENABLE_GROUP=true` and `ENABLE_SUGGESTIONS=true` in `api/.env`, `ENABLE_HINGLISH=true` in `web/.env.local`, start the API, then:
+
+```
+npm start -w evals -- --readme            # everything, and update the table above
+npm start -w evals -- --ids 1,5,41-45     # only some
+npm start -w evals -- --limit 5 --runs 3  # the first 5, three times each
+```
+
+Use `--delay 10` to wait 10 seconds between requests if you hit a rate limit, and `--name before` to save to `evals/before.md` instead.
+
+The scoring is plain code (`evals/score.ts`), not an LLM. It looks up each dish in the dataset files and doesn't use the API's own guardrails, because those are part of what's being tested. Some requests can't be fulfilled, like chicken biryani in Delhi. There, the right answer is to look and say so. Cost uses the paid price of the model, even on the free tier.
 
 ## Trying it out
 
