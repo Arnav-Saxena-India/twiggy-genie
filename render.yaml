@@ -18,6 +18,8 @@ services:
       # off so orders work at any time, set to "true" to follow the opening hours
       - key: ENFORCE_OPENING_HOURS
         value: "false"
+      - key: ENABLE_SUGGESTIONS
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
