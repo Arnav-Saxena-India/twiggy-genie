@@ -238,27 +238,27 @@ On Render's free plan the API goes to sleep when nobody uses it, so the first re
 
 ## AI usage
 
-I directed this project and Claude Code (Anthropic) was my coding tool. I made the design decisions, and it wrote the code, tests and docs from my prompts, one phase at a time.
+I designed and directed this project, and used Claude Code (Anthropic) to implement it. I gave it a detailed spec for each phase. It wrote the code, tests and docs from those specs.
 
 **My part**
 
-- Chose the stack and planned the 8 phases
-- Set the rules the project is built on: guardrails in code instead of in the prompt, one shared service layer, validate every input
-- Decided what each phase had to deliver and wrote the prompts for it
-- Made the commits
+- **Architecture:** TypeScript monorepo, Express, Prisma and Postgres for the API, Next.js for the chat, and an LLM provider that can be swapped. REST and MCP share one service layer, and Genie uses the same MCP tools as any other agent.
+- **Safety:** guardrails live in code and re-check the database instead of trusting the model. Orders need a one-time confirmation tied to a hash of the cart.
+- **Process:** 8 phases, one at a time, in small commits that I made and pushed myself. I asked for CI early so that every push gets checked.
+- **Code style:** simple, readable code with no clever tricks, and every input validated.
 
 **Who did what**
 
-| Phase | Me | Claude Code |
+| Phase | What I designed or decided | What Claude Code did |
 |---|---|---|
-| 1 | Chose the stack, scoped the repo, schema, seed, auth and test tokens | Wrote it, helped set up Neon and Render config |
-| 2 | Set the shared service layer rule, scoped the routes, order states, simulator and CI | Wrote it with tests |
-| 3 | Scoped the MCP server | Wrote it and tested it with MCP Inspector |
-| 4 | Decided that guardrails live in code | Wrote the module and the tests that try to break it |
-| 5 | Scoped the chat app | Designed and built it, tested it in Chrome with a scripted model |
-| 6 | Asked for Hinglish, suggestions, voice and group orders | Built each one behind a flag |
-| 7 | Asked for the evals | Wrote the runner and the scoring |
-| 8 | Asked for the docs | Wrote them and checked the git history for secrets |
+| 1. Base | The data model (tables, fields, indexes), seeding in one transaction, bcrypt and JWT login, Neon and Render for hosting. Created the GitHub repo and the Neon project | Wrote the schema, seed and auth, helped set up Neon and Render config |
+| 2. Commerce API | ETA from prep time plus distance, one restaurant per cart, the allowed order states, a simulator that survives restarts by using saved times, 404 for other users' data, CI | Wrote the services, routes and tests |
+| 3. MCP server | Tools call the services directly, confirmations expire in 5 minutes, work once and break if the cart changes. Asked for `remove_from_cart` and the opening hours setting | Wrote it and tested it with MCP Inspector |
+| 4. Guardrails | The rules for each diet, allergen synonyms including Hindi words, the injection detector, which traps to test | Wrote the module and the tests |
+| 5. Chat app | Genie's conversation rules, one clarifying question at most, tool cards, the live cart, "your usual", live tracking over SSE | Designed the look, built it and tested it in Chrome with a scripted model |
+| 6. Bonus | Meal slots and weather with a time-only fallback, no voice order without a visible preview, group dishes checked against whoever added them, host-only ordering, the bill split | Built each one behind a flag |
+| 7. Evals | A fresh user per request, scoring by code and not an LLM, what to measure (success, violations, tool calls, latency, cost) | Wrote the runner and the scoring |
+| 8. Docs | What the docs had to cover, the secrets check, the live checklist | Wrote them and checked the git history for secrets |
 
 - **Mistakes found by testing:** the prompt and the code disagreed on how the second yes above ₹2000 works, an allergy mentioned only in chat wasn't checked anywhere, and the evals showed that the API accepts orders from another city.
 - **AI inside the app:** Genie uses Gemini, and the provider can be changed. The guardrails and the eval scoring don't use an LLM.
