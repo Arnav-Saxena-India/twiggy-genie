@@ -54,6 +54,14 @@ Set `ENABLE_SUGGESTIONS=true` in `api/.env` to add a `get_suggestions` tool. Gen
 
 Weather comes from [Open-Meteo](https://open-meteo.com) and needs no key. If it's down or takes more than 3 seconds, only the time is used. Diet, allergies, budget and opening hours are checked on every suggestion.
 
+### Voice
+
+Set `ENABLE_VOICE=true` in `web/.env.local`. Press Speak, talk, and your words are sent as a normal message. Replies are read aloud unless you untick the box.
+
+**Talking to Genie is only supported in Chrome** (the browser's Web Speech API). In browsers without it, like Firefox, the button is replaced with a note and typing works as usual. It needs `localhost` or HTTPS, and Chrome sends the audio to Google to turn it into text.
+
+A spoken "yes" isn't special. The order preview stays pinned above the input until you answer, and `web/lib/confirmGuard.ts` only places the order for that exact preview. No preview on screen, no order.
+
 ## MCP tools
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `remove_from_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`, `get_usual`
