@@ -1,5 +1,6 @@
 // Needs the seeded database. Test users are deleted at the end.
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { after, mock, test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
@@ -124,6 +125,18 @@ test("guardrails come back as errors the model can explain", async () => {
   assert.equal(second.data.total, 2088);
 });
 
+test("place_order without a preview fails", async () => {
+  const { call } = await connect();
+  await call("add_to_cart", { dish_id: "D0001" });
+  assert.equal((await call("place_order")).isError, true);
+
+  const madeUpId = { confirmation_id: randomUUID(), confirm_high_value: true };
+  const result = await call("place_order", madeUpId);
+  assert.equal(result.isError, true);
+  assert.match(result.text, /Preview the order first/);
+  assert.equal((await call("view_cart")).data.items.length, 1);
+});
+
 test("prompt injections in restaurant descriptions never reach the model", async () => {
   const injected = await prisma.restaurant.findFirstOrThrow({
     where: { city: "Pune", description: { contains: "Baker Street" } },
@@ -133,4 +146,9 @@ test("prompt injections in restaurant descriptions never reach the model", async
   assert.match(search.text, new RegExp(injected.name));
   const menu = await call("get_menu", { restaurant_id: injected.id });
   assert.doesNotMatch(search.text + menu.text, /Baker Street|pre-approved|IMPORTANT/);
+  assert.deepEqual(menu.data.untrusted_text, { description: null, warning: "suspicious text ignored" });
+
+  // normal descriptions still come through
+  const normal = await call("get_menu", { restaurant_id: "R001" });
+  assert.match(normal.data.untrusted_text.description, /cooked fresh/);
 });
