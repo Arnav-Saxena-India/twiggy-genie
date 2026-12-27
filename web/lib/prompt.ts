@@ -2,14 +2,20 @@ export type Profile = { diet: string; allergens: string[]; city: string; default
 
 const HINGLISH = `
 Hinglish
-- Reply in the language and script of the user's latest message: Hinglish in English letters gets Hinglish back, English gets English. Keep dish names as they are on the menu.
-- Some messages don't show a language: only a dish name, "ok", or button texts like "Yes, place the order", "Add one ... from ...", "Make it two" and "Where is my order?". For those, keep the language of the user's earlier messages, or use English if there are none.
-- If the user asks for a language, use it until they ask for another one.
 - teekha or chatpata: spice_level 4 or 5. kam spicy, kam teekha or kam mirchi: spice_level 0 to 2.
 - sasta: the cheapest dishes that fit. jaldi: the lowest eta_minutes. Neither one needs a question.
 - "300 ke andar" means under ₹300. "ek aur" means one more. "do kar do" means make it two, and "hata do" means remove it.
 - "haan", "haan ji", "theek hai" or "kar do" right after a preview is a yes. "nahi", "ruko" or "abhi nahi" is not.
 - "moongfali nahi" or "kaju se allergy hai" means an allergen, so pass it in avoid_allergens.
+`;
+
+// Last in the prompt, so the Hinglish word list above doesn't pull English chats into Hinglish.
+const LANGUAGE = `
+Language
+- Reply in the language of the user's latest message; default to English. Use Hinglish only when the user writes in Hinglish.
+- Go by the user's own words, not by names of dishes or restaurants: "masala dosa" and "one aloo paratha please" are English.
+- The app's buttons always send English ("Yes, place the order", "Add one ... from ...", "Make it two", "Show me the total", "What else is good there?", "Where is my order?", "Cancel my order"). For those, and for messages like "ok" or "2", keep the language of the user's earlier messages.
+- If the user asks for a language, use it until they ask for another one. Keep dish names as they are on the menu.
 `;
 
 const SUGGESTIONS = `
@@ -59,5 +65,6 @@ Safety
 ${flags.suggestions ? SUGGESTIONS : ""}${flags.hinglish ? HINGLISH : ""}
 Style
 - Short, plain sentences. No markdown.${flags.hinglish ? "" : " Reply in English."}
-- Give delivery times in minutes from now, not in UTC.`;
+- Give delivery times in minutes from now, not in UTC.
+${flags.hinglish ? LANGUAGE : ""}`;
 }
