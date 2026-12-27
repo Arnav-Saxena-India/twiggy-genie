@@ -8,8 +8,8 @@ export type Profile = {
 };
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-const DIETS = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-vegetarian" };
-const ALLERGENS = {
+export const DIETS: Record<string, string> = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-vegetarian" };
+export const ALLERGENS: Record<string, string> = {
   gluten: "Gluten",
   dairy: "Milk",
   peanut: "Peanuts",

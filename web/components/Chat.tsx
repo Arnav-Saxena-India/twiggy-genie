@@ -4,12 +4,17 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart } from "ai";
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { dishPicks, nextSteps } from "../lib/nextSteps";
 import { pendingPreview } from "../lib/pendingPreview";
 import { speak, stopSpeaking } from "../lib/speech";
 import { useLiveEvents } from "../lib/useLiveEvents";
+import { Activity } from "./Activity";
 import { CartPanel } from "./CartPanel";
+import { DishCards } from "./DishCards";
+import { FoodRules } from "./FoodRules";
 import { OrderTracker } from "./OrderTracker";
 import { PreviewCard } from "./PreviewCard";
+import { ThemeToggle } from "./ThemeToggle";
 import { ToolCard } from "./ToolCard";
 import { VoiceControls } from "./VoiceControls";
 
@@ -28,13 +33,24 @@ export function Chat({ voice }: { voice: boolean }) {
   });
   const busy = status === "submitted" || status === "streaming";
   const { orders, groupNews } = useLiveEvents();
+  const lastOrder = orders.at(-1);
+  const loadedOrders = orders.filter((order) => order.details).length; // the tracker grows when details arrive
   const end = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [messages, groupNews]);
+  }, [messages, groupNews, busy, orders.length, loadedOrders]);
 
   const preview = pendingPreview(messages);
+  // tools show their own progress and text shows itself, so this is only for the gaps in between
+  const lastPart = messages.at(-1)?.parts.at(-1);
+  const thinking =
+    status === "submitted" ||
+    (status === "streaming" &&
+      lastPart?.type !== "text" &&
+      !(lastPart && isToolUIPart(lastPart) && !lastPart.state.startsWith("output")));
+  const steps = busy ? [] : nextSteps(messages, lastOrder?.status);
 
   // goes up every time a cart tool finishes, which makes the bill load again
   const finishedCartTools = messages
@@ -63,7 +79,9 @@ export function Chat({ voice }: { voice: boolean }) {
     <div className="layout">
       <header>
         <h1>Genie</h1>
+        <FoodRules />
         <nav>
+          <ThemeToggle />
           <Link href="/profile">Profile</Link>
           <button className="plain" onClick={logOut}>
             Log out
@@ -75,7 +93,8 @@ export function Chat({ voice }: { voice: boolean }) {
         <div className="log">
           {messages.length === 0 && (
             <div className="start">
-              <p>What do you feel like eating?</p>
+              <h2>What do you feel like eating?</h2>
+              <p>Tell Genie in your own words. Every dish is checked against your diet and allergies.</p>
               {IDEAS.map((idea) => (
                 <button key={idea} className="idea" onClick={() => send(idea)}>
                   {idea}
@@ -92,7 +111,13 @@ export function Chat({ voice }: { voice: boolean }) {
               })}
             </div>
           ))}
-          {status === "submitted" && <p className="waiting">Genie is thinking</p>}
+          {!busy && !preview && (
+            <DishCards
+              dishes={dishPicks(messages)}
+              onAdd={(dish) => send(`Add one ${dish.name} from ${dish.restaurant}`)}
+            />
+          )}
+          {thinking && <Activity key={messages.at(-1)?.parts.length} />}
           {error && (
             <p className="error" role="alert">
               Genie stopped before finishing. Check your bill, then send your message again.
@@ -109,26 +134,34 @@ export function Chat({ voice }: { voice: boolean }) {
           <div ref={end} />
         </div>
 
-        {preview && <PreviewCard preview={preview} />}
-        {voice && (
-          <VoiceControls
+        {preview && (
+          <PreviewCard
+            preview={preview}
             busy={busy}
-            readAloud={readAloud}
-            onReadAloudChange={(on) => {
-              setReadAloud(on);
-              if (!on) stopSpeaking();
-            }}
-            onHear={setInput}
-            onDone={send}
+            onConfirm={() => send("Yes, place the order")}
+            onChange={() => field.current?.focus()}
           />
         )}
+        {steps.length > 0 && (
+          <div className="steps">
+            {steps.map((step) => (
+              <button key={step} className="idea" onClick={() => send(step)}>
+                {step}
+              </button>
+            ))}
+          </div>
+        )}
         <form className="ask" onSubmit={submit}>
-          <input
-            aria-label="Message to Genie"
-            placeholder="Ask for food"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
+          <div className="field">
+            <input
+              ref={field}
+              aria-label="Message to Genie"
+              placeholder={preview ? "What to change?" : "Ask for food"}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            {voice && <VoiceControls busy={busy} onHear={setInput} onDone={send} />}
+          </div>
           {busy ? (
             <button type="button" onClick={() => stop()}>
               Stop
@@ -137,9 +170,22 @@ export function Chat({ voice }: { voice: boolean }) {
             <button>Send</button>
           )}
         </form>
+        {voice && (
+          <label className="check aloud">
+            <input
+              type="checkbox"
+              checked={readAloud}
+              onChange={(event) => {
+                setReadAloud(event.target.checked);
+                if (!event.target.checked) stopSpeaking();
+              }}
+            />
+            Read replies aloud
+          </label>
+        )}
       </main>
 
-      <CartPanel refreshKey={finishedCartTools + groupNews.length} />
+      <CartPanel refreshKey={finishedCartTools + groupNews.length} lastOrder={lastOrder} />
     </div>
   );
 }

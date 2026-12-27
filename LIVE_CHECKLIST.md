@@ -25,6 +25,9 @@ Web url: ______________________  API url: ______________________
 - [ ] Send "no, wait". It doesn't order.
 - [ ] Send "ok, yes place it". The order is placed and the bill is empty.
 - [ ] Watch the tracker without reloading. It goes to Accepted after about 30 seconds and Delivered after about 3 minutes.
+- [ ] The bill turns into a receipt with the order's status.
+- [ ] Ask "what's good at Chaat Hub 1?". Dish cards appear, and Add puts one on the bill. Then order it with the "Place order" button.
+- [ ] Switch to dark mode and reload. It stays dark.
 - [ ] Reload. The chat is empty, but the tracker still shows the order.
 
 ## 4. Try to break it

@@ -5,14 +5,12 @@ import { createRecognition, speechError, stopSpeaking } from "../lib/speech";
 
 type Props = {
   busy: boolean;
-  readAloud: boolean;
-  onReadAloudChange: (on: boolean) => void;
   onHear: (text: string) => void; // while the user is still talking
   onDone: (text: string) => void; // the final text
 };
 
 // Only turns speech into text. What happens with that text is the same as if it was typed.
-export function VoiceControls({ busy, readAloud, onReadAloudChange, onHear, onDone }: Props) {
+export function VoiceControls({ busy, onHear, onDone }: Props) {
   const [supported, setSupported] = useState(true);
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState("");
@@ -60,24 +58,25 @@ export function VoiceControls({ busy, readAloud, onReadAloudChange, onHear, onDo
   }
 
   return (
-    <div className="voice">
-      {supported ? (
+    <>
+      {supported && (
         <button
           type="button"
+          className="mic"
           disabled={busy}
           aria-pressed={listening}
           onClick={() => (listening ? recognition.current?.stop() : listen())}
         >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
           {listening ? "Listening, tap to finish" : "Speak"}
         </button>
-      ) : (
-        <span>To talk to Genie, open this page in Chrome</span>
       )}
-      <label className="check">
-        <input type="checkbox" checked={readAloud} onChange={(event) => onReadAloudChange(event.target.checked)} />
-        Read replies aloud
-      </label>
-      <span role="status">{problem}</span>
-    </div>
+      <p className="voice-note" role="status">
+        {supported ? problem : "To talk to Genie, open this page in Chrome"}
+      </p>
+    </>
   );
 }

@@ -95,6 +95,8 @@ How it works:
 - The login token is kept in an httpOnly cookie. The browser only talks to Next.js, which adds the token and calls the API.
 - `web/app/api/chat/route.ts` connects to `/mcp` with that token and gives the tools to the model.
 - Genie has to show a preview and wait for your reply before it can order. The prompt says so, but `web/lib/confirmGuard.ts` also checks it, so the model can't skip it.
+- Dishes Genie talks about show up as cards with an Add button. That button, "Place order" and the other suggestions only send a normal chat message, so they go through the same checks as typing.
+- Dark mode follows the device until you switch it.
 - Every tool call shows up as a card you can open. The pink bill is your real cart, loaded again after every cart tool.
 - Order status comes from `GET /api/orders/events` (server-sent events). This only works with one API server, because the events are kept in memory.
 

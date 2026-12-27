@@ -12,10 +12,16 @@ export const metadata: Metadata = {
   description: "Order food by chatting, with your diet and allergies checked on every dish",
 };
 
+// runs before the page shows, so a saved theme doesn't flash
+const applyTheme = `try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${khand.variable} ${mukta.variable}`}>
-      <body>{children}</body>
+    <html lang="en" className={`${khand.variable} ${mukta.variable}`} suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
+        {children}
+      </body>
     </html>
   );
 }

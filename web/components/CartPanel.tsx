@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { rupees } from "../lib/toolSummary";
+import type { LiveOrder } from "../lib/useLiveEvents";
 import { BillSplit, type Share } from "./BillSplit";
 import { HostControls } from "./HostControls";
+import { Receipt } from "./Receipt";
 import { VegMark, type VegType } from "./VegMark";
 
 type Cart = {
@@ -23,7 +25,7 @@ type Cart = {
 };
 
 // The bill. Loads again whenever refreshKey changes.
-export function CartPanel({ refreshKey }: { refreshKey: number }) {
+export function CartPanel({ refreshKey, lastOrder }: { refreshKey: number; lastOrder?: LiveOrder }) {
   const [cart, setCart] = useState<Cart>();
   const [failed, setFailed] = useState(false);
   const [groupChanges, setGroupChanges] = useState(0);
@@ -46,15 +48,18 @@ export function CartPanel({ refreshKey }: { refreshKey: number }) {
     };
   }, [refreshKey, groupChanges]);
 
+  const empty = cart?.items.length === 0;
+  const receipt = empty && lastOrder?.details && lastOrder.status !== "CANCELLED";
+
   return (
     <aside className={open ? "bill open" : "bill"} aria-label="Your cart">
       <button className="bill-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? "Hide bill" : "Show bill"} <strong>{rupees(cart?.total ?? 0)}</strong>
       </button>
       <div className="bill-body">
-        <h2>{cart?.restaurant?.name ?? "Your bill"}</h2>
+        {receipt ? <Receipt order={lastOrder} /> : <h2>{cart?.restaurant?.name ?? "Your bill"}</h2>}
         {failed && <p role="alert">Could not load your cart. It will try again after the next change.</p>}
-        {cart && cart.items.length === 0 && <p>Nothing here yet. Tell Genie what you feel like eating.</p>}
+        {empty && !receipt && <p>Nothing here yet. Tell Genie what you feel like eating.</p>}
         {cart && cart.items.length > 0 && (
           <>
             <ul>
@@ -74,7 +79,10 @@ export function CartPanel({ refreshKey }: { refreshKey: number }) {
               </li>
             </ul>
             <p className="total">
-              Total <span>{rupees(cart.total)}</span>
+              Total{" "}
+              <span key={cart.total} className="bump">
+                {rupees(cart.total)}
+              </span>
             </p>
             <BillSplit split={cart.split} />
           </>

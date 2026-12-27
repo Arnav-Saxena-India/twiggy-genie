@@ -91,8 +91,8 @@ test("tool cards show guardrail flags", () => {
 
   const restaurants = [{ untrusted_text: { warning: "suspicious text ignored" } }, { untrusted_text: { warning: null } }];
   const search = summariseTool("search_restaurants", { content: [], structuredContent: { restaurants } });
-  assert.equal(search.summary, "2 restaurants found");
-  assert.deepEqual(search.flags, ["Suspicious text ignored in 1 restaurant"]);
+  assert.equal(search.summary, "Found 2 restaurants");
+  assert.deepEqual(search.notes, ["Suspicious text ignored in 1 restaurant"]);
 
   const preview = { total: 2088, eta_minutes: 35, over_budget: true, needs_high_value_confirm: true };
   assert.equal(summariseTool("preview_order", { content: [], structuredContent: preview }).flags.length, 2);
@@ -112,5 +112,5 @@ test("optional features are only in the prompt when they are on", () => {
 
 test("suggestion card works without weather", () => {
   const structuredContent = { meal_slot: "late_night", weather: null, suggestions: [{}, {}] };
-  assert.equal(summariseTool("get_suggestions", { content: [], structuredContent }).summary, "2 ideas for late night");
+  assert.equal(summariseTool("get_suggestions", { content: [], structuredContent }).summary, "Found 2 ideas for late night");
 });
