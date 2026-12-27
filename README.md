@@ -115,7 +115,9 @@ How it works:
 
 ### Hinglish
 
-Set `ENABLE_HINGLISH=true` in `web/.env.local`. Genie then answers in the language you write in, and knows words like teekha, kam spicy, sasta and jaldi. It only changes the prompt (`web/lib/prompt.ts`). Without it, Genie replies in English.
+Genie answers in the language of your latest message: English by default, Hinglish if you write Hinglish. `web/lib/language.ts` decides which one by looking for words like kuch, chahiye and bhejo, so it isn't left to the model. Dish names don't count, and buttons or a short "ok" keep the language you were using.
+
+Set `ENABLE_HINGLISH=true` in `web/.env.local` to also teach Genie food words like teekha, kam spicy, sasta and jaldi (`web/lib/prompt.ts`).
 
 ### Suggestions
 

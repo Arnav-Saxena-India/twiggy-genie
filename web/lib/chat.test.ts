@@ -123,15 +123,16 @@ test("tool cards show guardrail flags", () => {
 
 test("optional features are only in the prompt when they are on", () => {
   const profile = { diet: "veg", allergens: ["peanut"], city: "Pune", defaultBudget: null };
-  const on = systemPrompt(profile, { hinglish: true, suggestions: true });
+  const on = systemPrompt(profile, { hinglish: true, suggestions: true, language: "Hinglish" });
   assert.match(on, /teekha/);
   assert.match(on, /language of the user's latest message; default to English\. Use Hinglish only when the user writes in Hinglish/);
   assert.match(on, /get_suggestions/);
-  assert.doesNotMatch(on, /Reply in English\./);
+  assert.match(on, /whole reply in Hinglish/);
 
-  const off = systemPrompt(profile, { hinglish: false, suggestions: false });
+  const off = systemPrompt(profile, { hinglish: false, suggestions: false, language: "English" });
   assert.doesNotMatch(off, /teekha|get_suggestions/);
-  assert.match(off, /Reply in English\./);
+  assert.match(off, /default to English/);
+  assert.match(off, /whole reply in English/);
 });
 
 test("suggestion card works without weather", () => {

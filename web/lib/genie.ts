@@ -2,6 +2,7 @@ import { createMCPClient } from "@ai-sdk/mcp";
 import { convertToModelMessages, isStepCount, streamText, type UIMessage } from "ai";
 import { API_URL } from "./api";
 import { guardPlaceOrder } from "./confirmGuard";
+import { replyLanguage } from "./language";
 import { getModel } from "./model";
 import { type Profile, systemPrompt } from "./prompt";
 
@@ -21,6 +22,7 @@ export async function askGenie({ messages, user, token, abortSignal }: Options) 
       instructions: systemPrompt(user, {
         hinglish: process.env.ENABLE_HINGLISH === "true",
         suggestions: "get_suggestions" in tools, // the flag for this one is in api/.env
+        language: replyLanguage(messages),
       }),
       // a stopped reply can leave a tool call without a result
       messages: await convertToModelMessages(messages, { ignoreIncompleteToolCalls: true }),

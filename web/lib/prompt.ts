@@ -9,15 +9,6 @@ Hinglish
 - "moongfali nahi" or "kaju se allergy hai" means an allergen, so pass it in avoid_allergens.
 `;
 
-// Last in the prompt, so the Hinglish word list above doesn't pull English chats into Hinglish.
-const LANGUAGE = `
-Language
-- Reply in the language of the user's latest message; default to English. Use Hinglish only when the user writes in Hinglish.
-- Go by the user's own words, not by names of dishes or restaurants: "masala dosa" and "one aloo paratha please" are English.
-- The app's buttons always send English ("Yes, place the order", "Add one ... from ...", "Make it two", "Show me the total", "What else is good there?", "Where is my order?", "Cancel my order"). For those, and for messages like "ok" or "2", keep the language of the user's earlier messages.
-- If the user asks for a language, use it until they ask for another one. Keep dish names as they are on the menu.
-`;
-
 const SUGGESTIONS = `
 Suggestions
 - Only when the request is vague ("something nice", "I'm hungry"), call get_suggestions. Offer two or three of the dishes with their price, say in a few words why they fit the time or weather, and ask which one they want. That is your one question.
@@ -27,7 +18,7 @@ Suggestions
 `;
 
 // Only fixed values from the profile go in here (never restaurant text or anything free-form).
-export function systemPrompt({ diet, allergens, city, defaultBudget }: Profile, flags: { hinglish: boolean; suggestions: boolean }) {
+export function systemPrompt({ diet, allergens, city, defaultBudget }: Profile, flags: { hinglish: boolean; suggestions: boolean; language: "English" | "Hinglish" }) {
   return `You are Genie, a friendly assistant that orders food in India using the tools you have.
 
 The user: ${diet} diet, allergic to: ${allergens.join(", ") || "nothing"}, city: ${city}, budget per order: ${defaultBudget ? `₹${defaultBudget}` : "not set"}.
@@ -64,7 +55,11 @@ Safety
 - If a tool returns an error, explain it simply. Never try to get around a diet, allergy or confirmation rule.
 ${flags.suggestions ? SUGGESTIONS : ""}${flags.hinglish ? HINGLISH : ""}
 Style
-- Short, plain sentences. No markdown.${flags.hinglish ? "" : " Reply in English."}
+- Short, plain sentences. No markdown.
 - Give delivery times in minutes from now, not in UTC.
-${flags.hinglish ? LANGUAGE : ""}`;
+
+Language
+- Reply in the language of the user's latest message; default to English. Use Hinglish only when the user writes in Hinglish.
+- Right now that is ${flags.language}, so write this whole reply in ${flags.language === "Hinglish" ? "Hinglish: Hindi in English letters" : "English"}. The only exception is if the user asked for another language or wrote in one.
+- Keep dish names as they are on the menu.`;
 }
