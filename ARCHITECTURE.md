@@ -5,7 +5,7 @@ flowchart TD
   Browser["Browser: chat, bill, order tracker"]
   subgraph web["web/ (Next.js on Vercel)"]
     Proxy["Backend route: adds the token from the cookie"]
-    Agent["Genie agent: AI SDK, prompt, confirmGuard"]
+    Agent["Genie agent: AI SDK, prompt, guards"]
   end
   LLM["Gemini"]
   Other["Other agents: Claude Desktop, MCP Inspector"]
@@ -86,7 +86,23 @@ sequenceDiagram
 
 The cart row is locked during all of this, so two requests at once can't use the same id twice.
 
+**Why does the confirmation id live in code?** If "ask before ordering" were only in the prompt, one bad reply or one injected sentence could place an order. With the id, there is simply nothing to call: no preview, no id, no order. And because it's tied to a hash of the cart, a yes to one bill can't be used for a different one.
+
 The API can't know whether a person really said yes, only that a preview happened. So the chat adds its own check in `web/lib/confirmGuard.ts`: the user must have sent a message after the preview, and only the preview on their screen can be ordered. Above ₹2000 it needs two messages. Other agents, like Claude Desktop, don't have this extra check. They get clear instructions and a hint that `place_order` needs approval, but it's up to them to ask.
+
+## When Genie asks and when it acts
+
+| Situation | What it does | Decided by |
+|---|---|---|
+| A missing detail would change the order ("something nice") | Asks one short question | Prompt |
+| Enough to go on ("something spicy under 300") | Picks a dish and says which | Prompt |
+| Placing an order | Always shows the preview and waits | Code: the API and `confirmGuard.ts` |
+| Above ₹2000 | Asks a second time | Code: the API and `confirmGuard.ts` |
+| Clearing the cart for another restaurant | Asks first | Code: `cartGuard.ts` |
+
+The rule behind it: a wrong guess about a dish is cheap, because the user sees it in the preview. A wrong order costs money, so that decision is never left to the model.
+
+Two smaller things also moved from the prompt into code after the model got them wrong. `priceLimit.ts` takes the delivery fee off a price limit, and `language.ts` picks English or Hinglish. The model is told the answer instead of having to work it out.
 
 ## Guardrails
 
