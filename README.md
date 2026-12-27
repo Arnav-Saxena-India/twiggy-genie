@@ -70,7 +70,9 @@ Every setting is in `api/.env.example` and `web/.env.example`, with a comment. T
 | | `PORT` | 4000 by default |
 | `web/.env.local` | `API_URL` | Where the API runs |
 | | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini key |
-| | `LLM_MODEL` | `gemini-3.8-flash` by default |
+| | `LLM_MODEL` | `gemini-3.5-flash-lite` by default |
+| | `OPENROUTER_API_KEY` | Optional. Turns on the backup model |
+| | `FALLBACK_MODEL` | Backup model on OpenRouter, `z-ai/glm-5.3:free` by default |
 | | `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY` | Only for a provider other than Gemini |
 | | `ENABLE_HINGLISH`, `ENABLE_VOICE` | Extra features |
 
@@ -85,6 +87,8 @@ npm run dev -w web
 Open http://localhost:3000, sign up and ask for food. Tests: `npm test -w web`
 
 To use another model, change `LLM_MODEL`. Any provider with an OpenAI-style API works too, the settings are in `web/.env.example`.
+
+If `OPENROUTER_API_KEY` is set and the main model fails to start a reply (overloaded, or out of free requests), the backup model on OpenRouter answers instead. The guardrails are the same for both. The evals never use the backup, so their scores are for one model.
 
 How it works:
 
@@ -231,7 +235,7 @@ The API runs on Render and the web app on Vercel.
 
 1. **API:** on Render, choose New > Blueprint and pick this repo (it reads `render.yaml`). Paste the direct Neon url when it asks for `DATABASE_URL`. It runs the migrations by itself.
 2. **Data:** run `npm run db:seed -w api` once from your computer, with the same `DATABASE_URL` in `api/.env`.
-3. **Web:** on Vercel, import the repo and set the root directory to `web`. Add `API_URL` (the Render url, no slash at the end), `GOOGLE_GENERATIVE_AI_API_KEY`, `ENABLE_HINGLISH=true` and `ENABLE_VOICE=true`.
+3. **Web:** on Vercel, import the repo and set the root directory to `web`. Add `API_URL` (the Render url, no slash at the end), `GOOGLE_GENERATIVE_AI_API_KEY`, `OPENROUTER_API_KEY` (for the backup model), `ENABLE_HINGLISH=true` and `ENABLE_VOICE=true`.
 4. Go through [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
 
 On Render's free plan the API goes to sleep when nobody uses it, so the first request after a break can take a minute. Orders catch up when it wakes, because the simulator works from saved times.
@@ -242,6 +246,7 @@ I designed and directed this project, and used Claude Code (Anthropic) to implem
 
 **My part**
 
+- **Experience:** I had already built a similar product before this one.
 - **Architecture:** TypeScript monorepo, Express, Prisma and Postgres for the API, Next.js for the chat, and an LLM provider that can be swapped. REST and MCP share one service layer, and Genie uses the same MCP tools as any other agent.
 - **Safety:** guardrails live in code and re-check the database instead of trusting the model. Orders need a one-time confirmation tied to a hash of the cart.
 - **Process:** 8 phases, one at a time, in small commits that I made and pushed myself. I asked for CI early so that every push gets checked.
@@ -261,4 +266,4 @@ I designed and directed this project, and used Claude Code (Anthropic) to implem
 | 8. Docs | What the docs had to cover, the secrets check, the live checklist | Wrote them and checked the git history for secrets |
 
 - **Mistakes found by testing:** the prompt and the code disagreed on how the second yes above ₹2000 works, an allergy mentioned only in chat wasn't checked anywhere, and the evals showed that the API accepts orders from another city.
-- **AI inside the app:** Genie uses Gemini, and the provider can be changed. The guardrails and the eval scoring don't use an LLM.
+- **AI inside the app:** Genie uses Gemini, with a backup model on OpenRouter, and the provider can be changed. The guardrails and the eval scoring don't use an LLM.

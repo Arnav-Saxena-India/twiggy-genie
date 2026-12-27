@@ -3,7 +3,7 @@ import { API_URL } from "../../../lib/api";
 import { askGenie } from "../../../lib/genie";
 import { getToken } from "../../../lib/session";
 
-export const maxDuration = 60;
+export const maxDuration = 300; // a sleeping API and a slow model can take over a minute
 
 export async function POST(req: Request) {
   const token = await getToken();

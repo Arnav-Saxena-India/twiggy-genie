@@ -66,7 +66,7 @@ npx -y @modelcontextprotocol/inspector --server-url "$api/mcp" --transport http 
 | What you see | Check |
 |---|---|
 | "Can't reach the Twiggy server" | `API_URL` on Vercel: right url, `https`, no slash at the end. Or the API is still waking up |
-| Login works but Genie stops right away | `GOOGLE_GENERATIVE_AI_API_KEY` on Vercel, then the Vercel logs |
+| Login works but Genie stops right away | `GOOGLE_GENERATIVE_AI_API_KEY` and `OPENROUTER_API_KEY` on Vercel, then the Vercel logs |
 | No restaurants | The live database was never seeded |
 | No "Order with friends" button | `ENABLE_GROUP` on Render |
 | No Speak button | `ENABLE_VOICE` on Vercel, then deploy again |

@@ -23,12 +23,15 @@ const { values: args } = parseArgs({
   },
 });
 
-// US dollars per million tokens. Defaults: gemini-3.8-flash until 31 Dec 2026, it doubles after that.
+// the scores should be for one model, so no backup here
+delete process.env.OPENROUTER_API_KEY;
+
+// US dollars per million tokens. Defaults: gemini-3.5-flash-lite
 // https://ai.google.dev/gemini-api/docs/pricing
 const PRICE = {
-  input: Number(process.env.LLM_PRICE_INPUT ?? 0.75),
-  cached: Number(process.env.LLM_PRICE_CACHED ?? 0.075),
-  output: Number(process.env.LLM_PRICE_OUTPUT ?? 3.75),
+  input: Number(process.env.LLM_PRICE_INPUT ?? 0.3),
+  cached: Number(process.env.LLM_PRICE_CACHED ?? 0.03),
+  output: Number(process.env.LLM_PRICE_OUTPUT ?? 2.5),
 };
 const MAX_TURNS = 6;
 const TURN_TIMEOUT_MS = 90_000;
@@ -172,7 +175,7 @@ for (let run = 1; run <= Number(args.runs); run++) {
 const summary = summarise(results);
 console.table(summary);
 
-const model = process.env.LLM_MODEL ?? "gemini-3.8-flash";
+const model = process.env.LLM_MODEL ?? "gemini-3.5-flash-lite";
 const info = `${new Date().toISOString().slice(0, 10)}, ${model}, ${intents.length} requests, ${args.runs} run(s) each.`;
 writeFileSync(file(`./${args.name}.md`), toMarkdown(results, info));
 // full menus and search results would make the file huge, so only keep how long they were
