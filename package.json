@@ -5,9 +5,5 @@
     "api",
     "web",
     "evals"
-  ],
-  "dependencies": {
-    "@neon/config": "^1.19.0",
-    "@neon/env": "^2.1.32"
-  }
+  ]
 }
