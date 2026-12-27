@@ -3,7 +3,7 @@ import { AppError } from "../errors.js";
 import type { SearchInput } from "../schemas.js";
 import type { AuthUser } from "./authService.js";
 import { etaMinutes } from "./eta.js";
-import { isOpenAt } from "./openingHours.js";
+import { isOpenAt, opensAt } from "./openingHours.js";
 
 // vegOnly and maxPrice are about dishes: the restaurant needs at least one that matches both.
 export async function searchRestaurants(user: AuthUser, filters: SearchInput) {
@@ -31,6 +31,7 @@ export async function searchRestaurants(user: AuthUser, filters: SearchInput) {
   const results = restaurants.map(({ dishes, ...restaurant }) => ({
     ...restaurant,
     isOpen: isOpenAt(restaurant, now),
+    opensAt: opensAt(restaurant, now),
     etaMinutes: etaMinutes(dishes[0].prepMinutes, user, restaurant),
   }));
 
@@ -44,5 +45,6 @@ export async function getMenu(restaurantId: string) {
     include: { dishes: { orderBy: { id: "asc" } } },
   });
   if (!restaurant) throw new AppError(404, "Restaurant not found");
-  return { ...restaurant, isOpen: isOpenAt(restaurant, new Date()) };
+  const now = new Date();
+  return { ...restaurant, isOpen: isOpenAt(restaurant, now), opensAt: opensAt(restaurant, now) };
 }

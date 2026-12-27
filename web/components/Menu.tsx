@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, errorText } from "../lib/client";
-import { dishPhoto, groupMenu, type MenuDish, type Restaurant, restaurantPhoto, splitName } from "../lib/food";
+import { closedLabel, dishPhoto, groupMenu, type MenuDish, type Restaurant, restaurantPhoto, splitName } from "../lib/food";
 import { rupees } from "../lib/toolSummary";
 import { useApp } from "./AppProvider";
 import { CartPanel } from "./CartPanel";
@@ -55,7 +55,7 @@ export function Menu({ id }: { id: string }) {
             <p>
               <Rating value={place.rating} /> {place.cuisine}, {"₹".repeat(place.priceBand)}
             </p>
-            <p>{place.isOpen ? `Open, hours ${place.openHours.replace("-", " to ")}` : `Closed now, hours ${place.openHours.replace("-", " to ")}`}</p>
+            <p>{place.isOpen ? `Open, hours ${place.openHours.replace("-", " to ")}` : closedLabel(place)}</p>
             <button className="quiet" onClick={() => askGenie(`What's good at ${place.name}?`)}>
               Ask Genie what's good here
             </button>

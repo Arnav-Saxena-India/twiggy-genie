@@ -19,3 +19,9 @@ export function isOpenAt(restaurant: Hours, now: Date) {
   if (crossesMidnight) return time >= open || time < close;
   return time >= open && time < close;
 }
+
+// When it opens again, or null if it's open now or switched off completely.
+export function opensAt(restaurant: Hours, now: Date) {
+  if (!restaurant.isOpen || isOpenAt(restaurant, now)) return null;
+  return restaurant.openHours.split("-")[0];
+}

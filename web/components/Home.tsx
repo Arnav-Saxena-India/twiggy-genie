@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, errorText } from "../lib/client";
-import { CUISINES, dishPhoto, type Filters, filterRestaurants, IDEAS, type Restaurant, restaurantPhoto } from "../lib/food";
+import { closedLabel, CUISINES, dishPhoto, type Filters, filterRestaurants, IDEAS, type Restaurant, restaurantPhoto } from "../lib/food";
 import { useApp } from "./AppProvider";
 import { FoodRules } from "./FoodRules";
 import { Icon } from "./Icon";
@@ -142,7 +142,7 @@ export function Home() {
                 <span>
                   {place.cuisine}, {"₹".repeat(place.priceBand)}
                 </span>
-                <span>{place.isOpen ? `${place.etaMinutes} min` : `Closed, opens ${place.openHours.split("-")[0]}`}</span>
+                <span>{place.isOpen ? `${place.etaMinutes} min` : closedLabel(place)}</span>
               </Link>
             </li>
           ))}

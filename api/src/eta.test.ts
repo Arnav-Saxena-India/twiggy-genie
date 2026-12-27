@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { config } from "./config.js";
 import { distanceKm, etaMinutes } from "./services/eta.js";
-import { isOpenAt } from "./services/openingHours.js";
+import { isOpenAt, opensAt } from "./services/openingHours.js";
 
 const home = { lat: 12.9716, lng: 77.5946 };
 
@@ -32,6 +32,10 @@ test("opening hours are checked in IST", () => {
 
   const closed = { isOpen: false, openHours: "10:00-23:00" };
   assert.equal(isOpenAt(closed, new Date("2026-12-26T06:30:00Z")), false);
+
+  assert.equal(opensAt(day, new Date("2026-12-26T04:29:00Z")), "10:00"); // closed because of the hours
+  assert.equal(opensAt(day, new Date("2026-12-26T04:30:00Z")), null); // open
+  assert.equal(opensAt(closed, new Date("2026-12-26T04:29:00Z")), null); // switched off, so no opening time
 
   // with the flag off, hours are ignored but isOpen: false still counts
   config.ENFORCE_OPENING_HOURS = false;

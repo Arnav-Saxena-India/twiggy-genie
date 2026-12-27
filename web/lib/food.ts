@@ -33,9 +33,12 @@ export type Restaurant = {
   priceBand: number;
   openHours: string;
   isOpen: boolean;
+  opensAt: string | null; // only set when it's closed because of its hours
   etaMinutes: number;
 };
 export type Filters = { text: string; cuisine: string | null; open: boolean; topRated: boolean; fast: boolean };
+
+export const closedLabel = ({ opensAt }: Pick<Restaurant, "opensAt">) => (opensAt ? `Closed, opens ${opensAt}` : "Closed");
 
 export function filterRestaurants(restaurants: Restaurant[], { text, cuisine, open, topRated, fast }: Filters) {
   const query = text.trim().toLowerCase();

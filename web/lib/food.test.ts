@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CUISINES, dishPhoto, filterRestaurants, groupMenu, type MenuDish, type Restaurant, splitName } from "./food";
+import { closedLabel, CUISINES, dishPhoto, filterRestaurants, groupMenu, type MenuDish, type Restaurant, splitName } from "./food";
 
 const load = (name: string) => JSON.parse(readFileSync(new URL(`../../data/twiggy_genie_v1/${name}.json`, import.meta.url), "utf8"));
 
@@ -36,4 +36,9 @@ test("menu groups sizes and puts dishes you can't have last", () => {
     ["Veg Thali (Coastal)", 2, true],
     ["Lemon Rice", 1, false],
   ]);
+});
+
+test("the closed label only has a time when the place opens again", () => {
+  assert.equal(closedLabel({ opensAt: null }), "Closed");
+  assert.equal(closedLabel({ opensAt: "10:00" }), "Closed, opens 10:00");
 });
