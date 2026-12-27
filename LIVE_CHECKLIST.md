@@ -41,7 +41,8 @@ Web url: ______________________  API url: ______________________
 
 ## 5. Extras
 
-- [ ] "kuch teekha 300 ke andar, moongfali nahi". It answers in Hinglish, without peanuts.
+- [ ] "kuch teekha 300 ke andar, moongfali nahi". It answers in Hinglish, without peanuts. Tap a button and it stays in Hinglish.
+- [ ] In a new chat, "masala dosa". It answers in English.
 - [ ] Press Speak, allow the microphone and ask for something. The reply is read aloud.
 - [ ] Add a dish, press "Order with friends" and open the link in another browser. Join as a guest and add a dish. The host sees it right away, and the bill is split.
 

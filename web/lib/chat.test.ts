@@ -102,6 +102,7 @@ test("optional features are only in the prompt when they are on", () => {
   const profile = { diet: "veg", allergens: ["peanut"], city: "Pune", defaultBudget: null };
   const on = systemPrompt(profile, { hinglish: true, suggestions: true });
   assert.match(on, /teekha/);
+  assert.match(on, /or use English if there are none/);
   assert.match(on, /get_suggestions/);
   assert.doesNotMatch(on, /Reply in English\./);
 
