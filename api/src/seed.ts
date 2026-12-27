@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { ALLERGENS, CITIES, CITY_CENTRES } from "./constants.js";
+import { ALLERGENS, CITIES, CITY_CENTRES, DEMO_EMAILS } from "./constants.js";
 import { prisma } from "./db.js";
 import { VegType } from "./generated/prisma/client.js";
 
@@ -78,8 +78,8 @@ const [savedRestaurants, savedDishes] = await prisma.$transaction([
 console.log(`Added ${savedRestaurants.count} restaurants and ${savedDishes.count} dishes`);
 // Public logins for trying the app, they are in the README. Seeding again resets their profile.
 const demoUsers = [
-  { email: "veg@example.com", name: "Demo Veg", diet: "veg", allergens: ["peanut"], defaultBudget: 500 },
-  { email: "nonveg@example.com", name: "Demo Nonveg", diet: "nonveg", allergens: ["shellfish"], defaultBudget: null },
+  { email: DEMO_EMAILS[0], name: "Demo Veg", diet: "veg", allergens: ["peanut"], defaultBudget: 500 },
+  { email: DEMO_EMAILS[1], name: "Demo Nonveg", diet: "nonveg", allergens: ["shellfish"], defaultBudget: null },
 ] as const;
 
 const passwordHash = await bcrypt.hash("genie-demo", 10);

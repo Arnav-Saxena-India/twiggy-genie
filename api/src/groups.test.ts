@@ -1,5 +1,6 @@
 // Needs the seeded database. Test users are deleted at the end.
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { after, mock, test } from "node:test";
 import { app } from "./app.js";
@@ -7,12 +8,13 @@ import { config } from "./config.js";
 import { prisma } from "./db.js";
 import { toCartOutput } from "./mcp/outputs.js";
 import { evalTokenSchema } from "./schemas.js";
-import { createEvalToken, getUserFromToken } from "./services/authService.js";
+import { createEvalToken, getUserFromToken, login, signup } from "./services/authService.js";
 import { addToCart, removeDish, updateQty, viewCart } from "./services/cartService.js";
 import { previewOrder } from "./services/confirmationService.js";
 import {
   addGroupItem,
   endGroup,
+  getHostGroup,
   removeGroupItem,
   setGroupLocked,
   signupGuest,
@@ -121,6 +123,26 @@ test("a group stays with one restaurant, even when the cart is empty", async () 
   assert.equal((await viewCart(host)).items.length, 0); // Riya's item left with the group
   await addToCart(host, "D0606", 1);
   await assert.rejects(viewGroup(riya, shareCode), { status: 404 });
+});
+
+test("logging in clears the cart and group of the demo users, and of nobody else", async () => {
+  const withGroup = async (email: string) => {
+    const { token } = await login({ email, password: "genie-demo" });
+    const user = await getUserFromToken(token);
+    await addToCart(user, "D0001", 1);
+    await startGroup(user);
+    await login({ email, password: "genie-demo" });
+    return { items: (await viewCart(user)).items.length, group: await getHostGroup(user) };
+  };
+  assert.deepEqual(await withGroup("veg@example.com"), { items: 0, group: null });
+
+  const email = `test-${randomUUID()}@example.com`;
+  const profile = { name: "Asha", address: "1 MG Road", city: "Bengaluru", diet: "veg" } as const;
+  const { user } = await signup({ ...profile, allergens: [], email, password: "genie-demo" });
+  createdUserIds.push(user.id);
+  const own = await withGroup(email);
+  assert.equal(own.items, 1);
+  assert.ok(own.group);
 });
 
 test("friends can only remove their own items", async () => {

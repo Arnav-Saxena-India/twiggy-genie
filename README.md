@@ -183,7 +183,7 @@ The scoring is plain code (`evals/score.ts`), not an LLM. It looks up each dish 
 | `veg@example.com` | Vegetarian | Peanuts | Bengaluru |
 | `nonveg@example.com` | Non-vegetarian | Shellfish | Bengaluru |
 
-They're public, so someone else may be using the same cart. Sign up for your own account if that gets in the way.
+**Grading or testing?** Sign up, or use `POST /api/eval/token` (below), to get a clean account of your own. These two logins are shared, and every login empties their cart and ends their group order.
 
 ### Test token
 

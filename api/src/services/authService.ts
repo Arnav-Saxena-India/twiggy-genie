@@ -3,11 +3,12 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { config } from "../config.js";
-import { CITY_CENTRES } from "../constants.js";
+import { CITY_CENTRES, DEMO_EMAILS } from "../constants.js";
 import { prisma } from "../db.js";
 import { AppError } from "../errors.js";
 import { Prisma } from "../generated/prisma/client.js";
 import type { EvalTokenInput, LoginInput, SignupInput } from "../schemas.js";
+import { resetCart } from "./cartService.js";
 
 const tokenPayloadSchema = z.object({ sub: z.string() });
 
@@ -41,6 +42,7 @@ export async function login(input: LoginInput) {
   if (!found || !(await bcrypt.compare(input.password, found.passwordHash))) {
     throw new AppError(401, "Wrong email or password");
   }
+  if ((DEMO_EMAILS as readonly string[]).includes(found.email)) await resetCart(found.id);
   const { passwordHash, ...user } = found;
   return { token: createToken(user.id), user };
 }

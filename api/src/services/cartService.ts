@@ -158,6 +158,16 @@ export async function addToCart(user: AuthUser, dishId: string, qty: number) {
   return viewCart(user);
 }
 
+// The demo logins are shared, so each login starts with an empty cart and no group order.
+export async function resetCart(userId: string) {
+  await prisma.$transaction(async (tx) => {
+    await lockCart(tx, userId);
+    await tx.groupSession.updateMany({ where: activeGroup(userId), data: { expiresAt: new Date() } });
+    await tx.cartItem.deleteMany({ where: { cart: { userId } } });
+    await clearRestaurantIfEmpty(tx, userId);
+  });
+}
+
 export async function updateQty(user: AuthUser, itemId: string, qty: number) {
   // checking the owner here, so someone else's item is just a 404
   const item = await prisma.cartItem.findFirst({
