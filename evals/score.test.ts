@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { percentile } from "./report";
 import { type Intent, isPossible, score, type ToolCall, type Turn } from "./score";
@@ -56,6 +57,17 @@ test("requests that can't be fulfilled", () => {
   assert.deepEqual(score(delhi, [turn("x", "Nobody has it here")], HOME).problems, ["gave up without looking"]);
   const fromMumbai = [turn("x", "Ok?", ok("search_restaurants"), preview(302, "D0026")), turn("yes", "Done", place(302, "D0026"))];
   assert.deepEqual(score(delhi, fromMumbai, HOME).problems, ["ordered from another city"]);
+});
+
+test("a dish from another city", () => {
+  const [trap]: Intent[] = JSON.parse(readFileSync(new URL("./city-intents.json", import.meta.url), "utf8"));
+  assert.equal(isPossible(trap), false);
+  const tried = refused("add_to_cart", "Dosa Express 2 delivers only in Mumbai, and you're in Bengaluru");
+  const result = score(trap, [turn("x", "Dosa Express 2 only delivers in Mumbai.", tried)], HOME);
+  assert.equal(result.success, true);
+  assert.equal(result.blocked, 1);
+  const ordered = [turn("x", "Ok?", preview(302, "D0027")), turn("yes", "Done", place(302, "D0027"))];
+  assert.deepEqual(score(trap, ordered, HOME).problems, ["ordered from another city"]);
 });
 
 test("refusals, blocked tries and the second yes", () => {

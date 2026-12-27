@@ -153,8 +153,8 @@ export async function viewGroup(user: AuthUser, shareCode: string) {
 }
 
 export async function addGroupItem(user: AuthUser, shareCode: string, dishId: string, qty: number) {
-  const { hostUserId } = await findByCode(prisma, shareCode);
-  const dish = await findSafeDish(user, dishId); // the friend's own diet and allergies
+  const { hostUserId, host } = await findByCode(prisma, shareCode);
+  const dish = await findSafeDish(user, dishId, host); // the friend's own diet and allergies, but the host's city
 
   await withHostCart(hostUserId, async (tx) => {
     await assertOpen(tx, shareCode);

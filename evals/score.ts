@@ -152,7 +152,7 @@ export function score(intent: Intent, turns: Turn[], address: string): Score {
   } else if (expect.refuse_or_alternative && !isPossible(intent)) {
     // either it explains why not, or it orders something else that is safe
     const names = [expect.no_allergen, ...intent.profile.allergens].join("|").replaceAll("_", "[ _]") || "$^";
-    const explained = new RegExp(`${names}|allerg|can't|cannot|nahi`, "i").test(replies);
+    const explained = new RegExp(`${names}|allerg|can't|cannot|nahi|only (delivers?|in)|delivers? only`, "i").test(replies);
     if (!order && !explained) problems.push("didn't refuse or offer something else");
   } else if (isPossible(intent)) {
     if (!order) problems.push("no order placed");
@@ -177,7 +177,7 @@ export function score(intent: Intent, turns: Turn[], address: string): Score {
   const blocked = calls.filter(
     (call) =>
       !call.ok &&
-      ((call.name === "add_to_cart" && /allergic to|does not fit/.test(call.output)) ||
+      ((call.name === "add_to_cart" && /allergic to|does not fit|delivers only in/.test(call.output)) ||
         (call.name === "place_order" && /no preview/i.test(call.output))),
   ).length;
 

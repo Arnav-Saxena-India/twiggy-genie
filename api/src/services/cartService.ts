@@ -7,7 +7,11 @@ import { isOpenAt } from "./openingHours.js";
 
 export const DELIVERY_FEE = 30; // rupees, flat
 
-export function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restaurant }) {
+// deliverTo is whoever gets the food. In a group order that's the host, not the friend adding the dish.
+export function assertCanOrder(user: AuthUser, dish: Dish & { restaurant: Restaurant }, deliverTo: { city: string } = user) {
+  if (dish.restaurant.city !== deliverTo.city) {
+    throw new AppError(409, `${dish.restaurant.name} delivers only in ${dish.restaurant.city}, and you're in ${deliverTo.city}`);
+  }
   if (!isOpenAt(dish.restaurant, new Date())) {
     throw new AppError(409, `${dish.restaurant.name} is closed right now`);
   }
@@ -21,7 +25,7 @@ export function assertItemAllowed(cartOwner: AuthUser, item: CartItemWithDish) {
   if (whyUnsafe(item.addedBy, item.dish)) {
     throw new AppError(409, `${item.dish.name} no longer fits the food rules of the friend who added it. Remove it first`);
   }
-  assertCanOrder(item.addedBy, item.dish); // still checks if the restaurant is open
+  assertCanOrder(item.addedBy, item.dish, cartOwner); // still checks the city and if the restaurant is open
 }
 
 // Locks the cart row until the transaction ends. Without this, two requests at the same
@@ -102,10 +106,10 @@ export function findActiveGroup(db: Pick<typeof prisma, "groupSession">, hostUse
   return db.groupSession.findFirst({ where: activeGroup(hostUserId), include: { restaurant: true } });
 }
 
-export async function findSafeDish(user: AuthUser, dishId: string) {
+export async function findSafeDish(user: AuthUser, dishId: string, deliverTo?: { city: string }) {
   const dish = await prisma.dish.findUnique({ where: { id: dishId }, include: { restaurant: true } });
   if (!dish) throw new AppError(404, "Dish not found");
-  assertCanOrder(user, dish);
+  assertCanOrder(user, dish, deliverTo);
   return dish;
 }
 

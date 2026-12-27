@@ -30,7 +30,7 @@ const server = app.listen(0);
 const baseUrl = `http://localhost:${(server.address() as AddressInfo).port}/api`;
 const createdUserIds: string[] = [];
 
-async function createUser(name: string, profile: { diet?: string; allergens?: string[] } = {}) {
+async function createUser(name: string, profile: { diet?: string; allergens?: string[]; city?: string } = {}) {
   const { token } = await createEvalToken(evalTokenSchema.parse({ diet: "veg", city: "Bengaluru", ...profile }));
   const { id } = await getUserFromToken(token);
   createdUserIds.push(id);
@@ -38,7 +38,7 @@ async function createUser(name: string, profile: { diet?: string; allergens?: st
   return { user: await getUserFromToken(token), token };
 }
 
-// D0001 = veg ₹343, D0002 = nonveg, D0003 = has tree nuts (all from R001). D0026 and D0027 are from R002.
+// D0001 = veg ₹343, D0002 = nonveg, D0003 = has tree nuts (all from R001). D0606 is from R025.
 async function createGroup() {
   const { user: host, token } = await createUser("Host");
   await addToCart(host, "D0001", 1);
@@ -77,6 +77,21 @@ test("friends add to the host's cart, and the bill is split", async () => {
   assert.equal((await viewCart(riya)).items.length, 0);
 });
 
+test("the host's city counts in a group order, not the friend's", async () => {
+  const { host, shareCode } = await createGroup(); // Bengaluru
+  const { user: meera } = await createUser("Meera", { city: "Mumbai" });
+  await addGroupItem(meera, shareCode, "D0001", 1);
+  assert.equal((await previewOrder(host)).cart.items.length, 2);
+
+  // D0027 is from Mumbai, where Meera lives, but the food goes to the host
+  const wrongCity = { status: 409, message: /delivers only in Mumbai, and you're in Bengaluru/ };
+  await assert.rejects(addGroupItem(meera, shareCode, "D0027", 1), wrongCity);
+
+  // the host moves, so nothing in the cart can be delivered anymore
+  const moved = await prisma.user.update({ where: { id: host.id }, data: { city: "Mumbai" } });
+  await assert.rejects(previewOrder(moved), { status: 409, message: /delivers only in Bengaluru/ });
+});
+
 test("each item follows the rules of whoever added it", async () => {
   const { host, shareCode } = await createGroup(); // the host is veg
   const { user: sam } = await createUser("Sam", { diet: "nonveg", allergens: ["kaju"] });
@@ -98,13 +113,13 @@ test("a group stays with one restaurant, even when the cart is empty", async () 
   const { user: riya } = await createUser("Riya");
   await removeDish(host, "D0001");
   const wrongPlace = { status: 409, message: /This group order is from/ };
-  await assert.rejects(addGroupItem(riya, shareCode, "D0027", 1), wrongPlace);
-  await assert.rejects(addToCart(host, "D0027", 1), wrongPlace);
+  await assert.rejects(addGroupItem(riya, shareCode, "D0606", 1), wrongPlace);
+  await assert.rejects(addToCart(host, "D0606", 1), wrongPlace);
   await addGroupItem(riya, shareCode, "D0001", 1);
 
   await endGroup(host);
   assert.equal((await viewCart(host)).items.length, 0); // Riya's item left with the group
-  await addToCart(host, "D0027", 1);
+  await addToCart(host, "D0606", 1);
   await assert.rejects(viewGroup(riya, shareCode), { status: 404 });
 });
 

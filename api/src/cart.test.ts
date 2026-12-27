@@ -22,7 +22,7 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-// D0001 = veg ₹343, D0002 = nonveg, D0003 = has tree nuts (all from R001). D0026 is from R002.
+// D0001 = veg ₹343, D0002 = nonveg, D0003 = has tree nuts (all from R001). D0606 is from R025.
 test("cart totals, quantity and removal", async () => {
   const user = await createUser("veg");
   await addToCart(user, "D0001", 1);
@@ -44,19 +44,19 @@ test("unsafe dishes and closed restaurants are rejected", async () => {
   await assert.rejects(addToCart(user, "D0003", 1), { status: 409, message: /tree_nut/ });
   await assert.rejects(addToCart(user, "D9999", 1), { status: 404 });
 
-  const closed = await prisma.dish.findFirstOrThrow({ where: { restaurant: { isOpen: false } } });
+  const closed = await prisma.dish.findFirstOrThrow({ where: { restaurant: { isOpen: false, city: "Bengaluru" } } });
   await assert.rejects(addToCart(user, closed.id, 1), { status: 409, message: /closed/ });
   assert.equal((await viewCart(user)).items.length, 0);
 });
 
 test("a cart holds one restaurant, even with two requests at once", async () => {
   const user = await createUser("nonveg");
-  const results = await Promise.allSettled([addToCart(user, "D0001", 1), addToCart(user, "D0026", 1)]);
+  const results = await Promise.allSettled([addToCart(user, "D0001", 1), addToCart(user, "D0606", 1)]);
   assert.deepEqual(results.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
 
   const cart = await viewCart(user);
   assert.equal(cart.items.length, 1);
-  const otherDish = cart.items[0].dishId === "D0001" ? "D0026" : "D0001";
+  const otherDish = cart.items[0].dishId === "D0001" ? "D0606" : "D0001";
   await assert.rejects(addToCart(user, otherDish, 1), { status: 409, message: /Your cart has dishes from/ });
 
   // empty the cart and the other restaurant works

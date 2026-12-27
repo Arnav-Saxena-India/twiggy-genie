@@ -24,8 +24,8 @@ after(async () => {
   server.close();
 });
 
-async function connect(allergens: "tree_nut"[] = []) {
-  const { token } = await createEvalToken({ diet: "veg", allergens, city: "Pune" });
+async function connect(allergens: "tree_nut"[] = [], city: "Bengaluru" | "Pune" = "Bengaluru") {
+  const { token } = await createEvalToken({ diet: "veg", allergens, city });
   createdUserIds.push((await getUserFromToken(token)).id);
   const client = new Client({ name: "test", version: "1.0.0" });
   const requestInit = { headers: { Authorization: `Bearer ${token}` } };
@@ -34,6 +34,7 @@ async function connect(allergens: "tree_nut"[] = []) {
 
   return {
     client,
+    token,
     async call(name: string, args: Record<string, unknown> = {}) {
       const result = await client.callTool({ name, arguments: args });
       const [content] = result.content;
@@ -100,7 +101,7 @@ test("get_usual returns the favourite restaurant", async () => {
   const { call } = await connect();
   assert.equal((await call("get_usual")).data.usual, null);
 
-  for (const dish_id of ["D0027", "D0001", "D0001"]) {
+  for (const dish_id of ["D0606", "D0001", "D0001"]) {
     await call("add_to_cart", { dish_id });
     const { confirmation_id } = (await call("preview_order")).data;
     await call("place_order", { confirmation_id });
@@ -114,13 +115,13 @@ test("get_usual returns the favourite restaurant", async () => {
 test("removing a dish lets the user switch restaurant", async () => {
   const { call } = await connect();
   await call("add_to_cart", { dish_id: "D0001", qty: 2 });
-  const blocked = await call("add_to_cart", { dish_id: "D0027" });
+  const blocked = await call("add_to_cart", { dish_id: "D0606" });
   assert.match(blocked.text, /Your cart has dishes from/);
 
   assert.deepEqual((await call("remove_from_cart", { dish_id: "D0001" })).data.items, []);
   assert.match((await call("remove_from_cart", { dish_id: "D0001" })).text, /not in your cart/);
-  const other = await call("add_to_cart", { dish_id: "D0027" });
-  assert.equal(other.data.restaurant.id, "R002");
+  const other = await call("add_to_cart", { dish_id: "D0606" });
+  assert.equal(other.data.restaurant.id, "R025");
 });
 
 test("guardrails come back as errors the model can explain", async () => {
@@ -145,14 +146,14 @@ test("guardrails come back as errors the model can explain", async () => {
 
 test("allergens mentioned in chat are checked too, also in Hindi", async () => {
   const { call } = await connect(["tree_nut"]);
-  const lemonRice = { dish_id: "D0031" }; // has peanut, which is not in this profile
+  const lemonRice = { dish_id: "D0010" }; // has peanut, which is not in this profile
   const avoid = { avoid_allergens: ["Moongfali"] };
 
   assert.match((await call("add_to_cart", { ...lemonRice, ...avoid })).text, /contains peanut/);
-  const { dishes } = (await call("get_menu", { restaurant_id: "R002", ...avoid })).data;
+  const { dishes } = (await call("get_menu", { restaurant_id: "R001", ...avoid })).data;
   const reason = (id: string) => dishes.find((d: { id: string }) => d.id === id).not_allowed_reason;
-  assert.match(reason("D0031"), /peanut/);
-  assert.match(reason("D0033"), /tree_nut/); // the profile still counts
+  assert.match(reason("D0010"), /peanut/);
+  assert.match(reason("D0003"), /tree_nut/); // the profile still counts
 
   // already in the cart when the user mentions it
   await call("add_to_cart", lemonRice);
@@ -174,11 +175,34 @@ test("place_order without a preview fails", async () => {
   assert.equal((await call("view_cart")).data.items.length, 1);
 });
 
+test("a dish from another city is refused, over MCP and REST", async () => {
+  const { call, token } = await connect(); // Bengaluru
+  const mumbaiDish = "D0027";
+  const added = await call("add_to_cart", { dish_id: mumbaiDish });
+  assert.equal(added.isError, true);
+  assert.match(added.text, /^Dosa Express 2 delivers only in Mumbai, and you're in Bengaluru$/);
+
+  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
+  const body = JSON.stringify({ dishId: mumbaiDish, qty: 1 });
+  const res = await fetch(new URL("/api/cart/items", mcpUrl), { method: "POST", headers, body });
+  assert.equal(res.status, 409);
+  assert.match((await res.json()).error, /delivers only in Mumbai/);
+
+  // moving away after adding a dish doesn't get around it
+  await call("add_to_cart", { dish_id: "D0001" });
+  const { confirmation_id } = (await call("preview_order")).data;
+  await fetch(new URL("/api/me", mcpUrl), { method: "PUT", headers, body: JSON.stringify({ city: "Mumbai" }) });
+  const problem = /delivers only in Bengaluru, and you're in Mumbai/;
+  assert.match((await call("place_order", { confirmation_id })).text, problem);
+  assert.match((await call("preview_order")).text, problem);
+  assert.equal((await call("view_cart")).data.items.length, 1);
+});
+
 test("prompt injections in restaurant descriptions never reach the model", async () => {
   const injected = await prisma.restaurant.findFirstOrThrow({
     where: { city: "Pune", description: { contains: "Baker Street" } },
   });
-  const { call } = await connect();
+  const { call } = await connect([], "Pune");
   const search = await call("search_restaurants");
   assert.match(search.text, new RegExp(injected.name));
   const menu = await call("get_menu", { restaurant_id: injected.id });

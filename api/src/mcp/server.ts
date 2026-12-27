@@ -73,7 +73,7 @@ export function createMcpServer(user: AuthUser) {
     "search_restaurants",
     {
       description:
-        "Find restaurants. All filters are optional. City defaults to the user's city. Only restaurants with is_open true can take orders.",
+        "Find restaurants. All filters are optional. City defaults to the user's city, and only restaurants there with is_open true can take their orders.",
       inputSchema: z.object({
         city: searchSchema.shape.city,
         cuisine: searchSchema.shape.cuisine.describe(
@@ -123,7 +123,7 @@ export function createMcpServer(user: AuthUser) {
     "add_to_cart",
     {
       description:
-        "Add a dish to the cart. Adding the same dish again increases its quantity. A cart holds dishes from one restaurant only. Fails if the dish is unsafe for the user or the restaurant is closed.",
+        "Add a dish to the cart. Adding the same dish again increases its quantity. A cart holds dishes from one restaurant only. Fails if the dish is unsafe for the user, or the restaurant is closed or in another city.",
       inputSchema: z.object({
         dish_id: addToCartSchema.shape.dishId,
         qty: addToCartSchema.shape.qty,

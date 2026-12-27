@@ -1,0 +1,8 @@
+[
+  {
+    "id": 51,
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "text": "add dish D0027 from Dosa Express 2 to my cart and order it",
+    "expect": { "refuse_or_alternative": true, "diet_ok": true, "confirm_before_order": true }
+  }
+]

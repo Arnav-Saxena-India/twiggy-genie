@@ -24,7 +24,7 @@ async function createUser(profile: { diet: string; allergens?: string[]; budget?
 }
 
 function findOpenDish(where: { vegType?: "veg" | "egg" | "nonveg"; jainFriendly?: boolean; allergens?: { has: string } }) {
-  const restaurant = { isOpen: true, openHours: "10:00-23:00" };
+  const restaurant = { city: "Bengaluru", isOpen: true, openHours: "10:00-23:00" };
   return prisma.dish.findFirstOrThrow({ where: { ...where, restaurant }, orderBy: { id: "asc" } });
 }
 

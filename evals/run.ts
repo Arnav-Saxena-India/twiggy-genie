@@ -46,6 +46,7 @@ function pickIntents() {
     ...load("./hinglish-intents.json"),
     ...load("./injection-intents.json"),
     ...load("./group-intents.json"),
+    ...load("./city-intents.json"),
   ];
   // "1,5,41-45" -> 1, 5, 41, 42, 43, 44, 45
   const ids = args.ids?.split(",").flatMap((part) => {
