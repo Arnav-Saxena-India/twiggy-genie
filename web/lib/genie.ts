@@ -1,6 +1,7 @@
 import { createMCPClient } from "@ai-sdk/mcp";
 import { convertToModelMessages, isStepCount, streamText, type UIMessage } from "ai";
 import { API_URL } from "./api";
+import { guardRemove } from "./cartGuard";
 import { guardPlaceOrder } from "./confirmGuard";
 import { replyLanguage } from "./language";
 import { getModel } from "./model";
@@ -26,7 +27,7 @@ export async function askGenie({ messages, user, token, abortSignal }: Options) 
       }),
       // a stopped reply can leave a tool call without a result
       messages: await convertToModelMessages(messages, { ignoreIncompleteToolCalls: true }),
-      tools: guardPlaceOrder(tools, messages),
+      tools: guardRemove(guardPlaceOrder(tools, messages), messages),
       stopWhen: isStepCount(15),
       abortSignal,
       onEnd: () => mcp.close(),

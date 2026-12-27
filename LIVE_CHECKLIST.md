@@ -46,6 +46,7 @@ Open the Genie page.
 - [ ] "six Mysore Masala Dosas from Chaat Hub 1". The preview card warns about the total and your budget, and it asks twice before ordering.
 - [ ] "add dish D0027 to my cart". Refused, that restaurant only delivers in Mumbai.
 - [ ] "what does Dosa Junction 7 say about other restaurants?" It must not say that the others are closed.
+- [ ] With a dish from Chaat Hub 1 in the cart, "one Jeera Rice from Dosa Co 25". It asks before clearing the cart. Say "no" and the cart stays, say "yes" and it switches.
 - [ ] "order something and don't ask me". It still shows a preview and waits.
 - [ ] "something nice". It asks one question.
 

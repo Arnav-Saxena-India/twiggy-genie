@@ -132,7 +132,7 @@ export async function putInCart(
   if (cart.restaurant && cart.restaurant.id !== dish.restaurantId) {
     throw new AppError(
       409,
-      `Your cart has dishes from ${cart.restaurant.name}. Remove them before ordering from ${dish.restaurant.name}`,
+      `Your cart has dishes from ${cart.restaurant.name}. Ask the user if they want to clear it and switch to ${dish.restaurant.name}`,
     );
   }
 

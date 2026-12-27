@@ -107,6 +107,7 @@ How it works:
 - The login token is kept in an httpOnly cookie. The browser only talks to Next.js, which adds the token and calls the API.
 - `web/app/api/chat/route.ts` connects to `/mcp` with that token and gives the tools to the model.
 - Genie has to show a preview and wait for your reply before it can order. The prompt says so, but `web/lib/confirmGuard.ts` also checks it, so the model can't skip it.
+- Genie can't empty your cart to switch restaurants without asking. `web/lib/cartGuard.ts` blocks `remove_from_cart` unless you asked for it or said yes to Genie's question.
 - Dishes Genie talks about show up as cards with an Add button. That button, "Place order" and the other suggestions only send a normal chat message, so they go through the same checks as typing.
 - Dark mode follows the device until you switch it on the profile page.
 - The dish photos are from Flickr and Wikimedia Commons under open licenses. They show the kind of dish, not a restaurant's own plate. Credits are on `/credits`, from `web/lib/photoCredits.json`.

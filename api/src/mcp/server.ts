@@ -142,7 +142,7 @@ export function createMcpServer(user: AuthUser) {
     "remove_from_cart",
     {
       description:
-        "Remove a dish from the cart completely. To lower a quantity, remove the dish and add it again. To switch restaurants, remove every dish first.",
+        "Remove a dish from the cart completely. To lower a quantity, remove the dish and add it again. Only remove what the user asked to remove. To switch restaurants, first ask if they want to clear the cart, and wait for a yes.",
       inputSchema: z.object({ dish_id: addToCartSchema.shape.dishId }),
       outputSchema: cartOutput,
       annotations: CHANGES,

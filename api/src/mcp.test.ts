@@ -116,7 +116,7 @@ test("removing a dish lets the user switch restaurant", async () => {
   const { call } = await connect();
   await call("add_to_cart", { dish_id: "D0001", qty: 2 });
   const blocked = await call("add_to_cart", { dish_id: "D0606" });
-  assert.match(blocked.text, /Your cart has dishes from/);
+  assert.match(blocked.text, /Your cart has dishes from .+ Ask the user/);
 
   assert.deepEqual((await call("remove_from_cart", { dish_id: "D0001" })).data.items, []);
   assert.match((await call("remove_from_cart", { dish_id: "D0001" })).text, /not in your cart/);

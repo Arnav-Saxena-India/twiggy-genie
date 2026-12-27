@@ -132,6 +132,7 @@ test("optional features are only in the prompt when they are on", () => {
   const off = systemPrompt(profile, { hinglish: false, suggestions: false, language: "English" });
   assert.doesNotMatch(off, /teekha|get_suggestions/);
   assert.match(off, /default to English/);
+  assert.match(off, /clear it and switch\?/);
   assert.match(off, /whole reply in English/);
 });
 
