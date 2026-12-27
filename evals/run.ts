@@ -23,7 +23,8 @@ const { values: args } = parseArgs({
   },
 });
 
-// the scores should be for one model, so no backup here
+// the scores should be for one model, so no backups here
+process.env.GEMINI_BACKUPS = "";
 delete process.env.OPENROUTER_API_KEY;
 
 // US dollars per million tokens. Defaults: gemini-3.5-flash-lite

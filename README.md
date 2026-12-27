@@ -164,7 +164,7 @@ Genie is a normal MCP client with no special access. On top of the API's rules, 
 
 **When does it ask, and when does it act?** It asks one question if the answer would change the order. "Something nice" gets a question. "Something spicy under 300" doesn't, so it picks a dish and says which one. It never skips the last question: "Should I place it?"
 
-Buttons like "Add" and "Place order" only send a chat message, so they go through the same checks as typing. The bill next to the chat is your real cart. If Gemini is overloaded, a backup model on OpenRouter answers, with the same rules.
+Buttons like "Add" and "Place order" only send a chat message, so they go through the same checks as typing. The bill next to the chat is your real cart. If a model is overloaded or out of free requests, the next one takes over: two other Gemini models, then one on OpenRouter. The rules are the same for all of them. The evals only use the main model.
 
 You can also order without Genie: browse, search, open a menu, check out, track and reorder. Dish photos are openly licensed and show the kind of dish, not the restaurant's own plate. Credits are on `/credits`.
 
@@ -301,8 +301,9 @@ Every setting is in `api/.env.example` and `web/.env.example`, with a comment. T
 | `web/.env.local` | `API_URL` | Where the API runs |
 | | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini key |
 | | `LLM_MODEL` | `gemini-3.5-flash-lite` by default |
-| | `OPENROUTER_API_KEY` | Optional. Turns on the backup model |
-| | `FALLBACK_MODEL` | Backup model on OpenRouter, `z-ai/glm-5.3:free` by default |
+| | `GEMINI_BACKUPS` | Gemini models to try when the main one fails, in order. Has a default |
+| | `OPENROUTER_API_KEY` | Optional. Turns on the last backup |
+| | `FALLBACK_MODEL` | Last backup, on OpenRouter, `nvidia/nemotron-3.5-lightning:free` by default |
 | | `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY` | Only for a provider other than Gemini |
 | | `ENABLE_HINGLISH`, `ENABLE_VOICE` | Extra features |
 
