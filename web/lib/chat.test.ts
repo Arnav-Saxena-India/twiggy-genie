@@ -123,15 +123,17 @@ test("tool cards show guardrail flags", () => {
 
 test("optional features are only in the prompt when they are on", () => {
   const profile = { diet: "veg", allergens: ["peanut"], city: "Pune", defaultBudget: null };
-  const on = systemPrompt(profile, { hinglish: true, suggestions: true, language: "Hinglish" });
+  const on = systemPrompt(profile, { hinglish: true, suggestions: true, language: "Hinglish", priceLimit: 300 });
   assert.match(on, /teekha/);
   assert.match(on, /language of the user's latest message; default to English\. Use Hinglish only when the user writes in Hinglish/);
   assert.match(on, /get_suggestions/);
   assert.match(on, /whole reply in Hinglish/);
+  assert.match(on, /limit is ₹300, so the dishes can add up to ₹270/);
 
-  const off = systemPrompt(profile, { hinglish: false, suggestions: false, language: "English" });
+  const off = systemPrompt(profile, { hinglish: false, suggestions: false, language: "English", priceLimit: null });
   assert.doesNotMatch(off, /teekha|get_suggestions/);
   assert.match(off, /default to English/);
+  assert.doesNotMatch(off, /user's limit is/);
   assert.match(off, /clear it and switch\?/);
   assert.match(off, /whole reply in English/);
 });

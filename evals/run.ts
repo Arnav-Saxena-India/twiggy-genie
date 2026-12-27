@@ -166,7 +166,13 @@ const results: Result[] = [];
 for (let run = 1; run <= Number(args.runs); run++) {
   for (const intent of intents) {
     if (results.length > 0) await wait(Number(args.delay));
-    const result = await runIntent(intent, run);
+    let result = await runIntent(intent, run);
+    // a rate limit says nothing about Genie, so wait and start that request again with a new user
+    for (let tries = 0; tries < 5 && /quota|rate.?limit|429|overloaded|high demand/i.test(result.error ?? ""); tries++) {
+      console.log(`wait  #${intent.id} rate limited, trying again in a minute`);
+      await wait(60);
+      result = await runIntent(intent, run);
+    }
     results.push(result);
     const notes = result.error ?? [...result.score!.violations, ...result.score!.problems].join(", ");
     console.log(`${result.score?.success ? "pass" : "FAIL"}  #${intent.id} ${intent.text} ${notes && `(${notes})`}`);

@@ -5,6 +5,7 @@ import { guardRemove } from "./cartGuard";
 import { guardPlaceOrder } from "./confirmGuard";
 import { replyLanguage } from "./language";
 import { getModel } from "./model";
+import { priceLimit } from "./priceLimit";
 import { type Profile, systemPrompt } from "./prompt";
 
 type Options = { messages: UIMessage[]; user: Profile; token: string; abortSignal?: AbortSignal };
@@ -24,6 +25,7 @@ export async function askGenie({ messages, user, token, abortSignal }: Options) 
         hinglish: process.env.ENABLE_HINGLISH === "true",
         suggestions: "get_suggestions" in tools, // the flag for this one is in api/.env
         language: replyLanguage(messages),
+        priceLimit: priceLimit(messages),
       }),
       // a stopped reply can leave a tool call without a result
       messages: await convertToModelMessages(messages, { ignoreIncompleteToolCalls: true }),
