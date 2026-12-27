@@ -44,6 +44,12 @@ test("dish cards show what Genie talks about, never a blocked dish", () => {
   assert.deepEqual(names([genie("They are closed.", menu("A", dishes, false))]), []);
 });
 
+test("each dish card has its own restaurant, and dishes with the same name stay apart", () => {
+  const upma = [dish("5", "Rava Upma", 4.6), dish("6", "Rava Upma", 3.8)];
+  const cards = dishPicks([genie("Try the Rava Upma.", menu("A", upma), menu("B", [dish("7", "Rava Upma", 4)]))]);
+  assert.deepEqual(cards.map(({ id, restaurant, rating }) => [id, restaurant, rating]), [["5", "A", 4.6], ["6", "A", 3.8], ["7", "B", 4]]);
+});
+
 test("no dish cards once something is in the cart", () => {
   const cart = ["add_to_cart", { items: [{}] }] as const;
   assert.deepEqual(names([genie("Added Idli.", menu("A", dishes), cart)]), []);

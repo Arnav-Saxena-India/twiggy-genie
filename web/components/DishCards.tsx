@@ -16,7 +16,7 @@ export function DishCards({ dishes, onAdd }: { dishes: DishPick[]; onAdd: (dish:
             {dish.vegType && <VegMark type={dish.vegType} />} {dish.name}
             <small>
               {dish.restaurant}
-              {dish.rating !== undefined && `, rated ${dish.rating}`}
+              {dish.rating !== undefined && `, dish rated ${dish.rating}`}
             </small>
           </span>
           <span className="amount">{rupees(dish.price)}</span>

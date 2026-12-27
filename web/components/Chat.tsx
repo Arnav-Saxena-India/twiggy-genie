@@ -7,6 +7,7 @@ import { IDEAS } from "../lib/food";
 import { dishPicks, nextSteps } from "../lib/nextSteps";
 import { pendingPreview } from "../lib/pendingPreview";
 import { speak, stopSpeaking } from "../lib/speech";
+import { rupees } from "../lib/toolSummary";
 import { Activity } from "./Activity";
 import { useApp } from "./AppProvider";
 import { CartPanel } from "./CartPanel";
@@ -99,7 +100,8 @@ export function Chat({ voice }: { voice: boolean }) {
           {!busy && !preview && (
             <DishCards
               dishes={dishPicks(messages)}
-              onAdd={(dish) => send(`Add one ${dish.name} from ${dish.restaurant}`)}
+              // some menus have the same dish name twice, so the price says which one
+              onAdd={(dish) => send(`Add one ${dish.name} (${rupees(dish.price)}) from ${dish.restaurant}`)}
             />
           )}
           {thinking && <Activity key={messages.at(-1)?.parts.length} />}
