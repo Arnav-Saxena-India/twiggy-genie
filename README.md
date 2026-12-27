@@ -1,10 +1,16 @@
 # Twiggy Genie
 
+**Live:**
+
+- Web: https://twiggy-genie-omega-eosin.vercel.app
+- API: https://twiggy-genie-api-nov8.onrender.com
+- MCP: https://twiggy-genie-api-nov8.onrender.com/mcp
+
 Food ordering you can talk to. There's a normal REST API for restaurants, carts and orders, and an MCP server on top of it so an AI agent can order food for you, without being able to break your diet or allergy rules.
 
 - `api/` - Express, Prisma and Postgres (Neon). The MCP server lives here too, at `/mcp`
 - `web/` - the food app (Next.js): browse restaurants, order, track, and Genie, the chat (Vercel AI SDK). Genie uses the same MCP server as everyone else
-- `evals/` - runs Genie on 50 test requests and scores what it did
+- `evals/` - runs Genie on 51 test requests and scores what it did
 
 How it's built and why: [ARCHITECTURE.md](ARCHITECTURE.md). How to check the live site: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
 
@@ -19,27 +25,29 @@ How it's built and why: [ARCHITECTURE.md](ARCHITECTURE.md). How to check the liv
 | Restaurants, menus, cart, orders | Done | 120 restaurants and 3,000 dishes from the dataset |
 | Order lifecycle with a simulator | Done | PLACED to DELIVERED in about 3 minutes |
 | Closed restaurants can't take orders | Done | |
+| Restaurants only deliver in their own city | Done | Group orders use the host's city |
 | Test tokens (`POST /api/eval/token`) | Done | |
 | **App** | | |
 | Browse, search, menus, cart, checkout, order history, profile | Done | Tested in Chrome against the real API |
 | **MCP server** | | |
 | The 8 required tools, bearer token per user | Done | Plus `remove_from_cart`, `get_usual` and `get_suggestions` |
 | Works in MCP Inspector | Done | |
+| Works live | Done | Tested on 27 Dec against the live `/mcp`: the 8 required tools, login, allergy and diet refusals, the injection flag, reused and expired confirmations, a cart changed after the preview, and the ₹2000 rule. The city check was added after that |
 | Works in Claude Desktop | Partial | Tested through `mcp-remote`, not in the app itself |
 | **Guardrails** (in code) | | |
 | Allergens, diet, one-time confirmation, second yes above ₹2000 | Done | |
 | Prompt injections in restaurant text | Done | |
 | **Genie** | | |
-| Chat with tool cards, live cart and live order status | Partial | Tested with a scripted model, not with Gemini yet |
+| Chat with tool cards, live cart and live order status | Partial | An order went through on the live site. Most checks used a scripted model |
 | Edits like "make it two", clarifying questions | Partial | Depends on the model, needs a Gemini run |
 | "Your usual" from past orders | Done | |
-| **Evals (M6)** | Partial | 50 requests, scored by code. No run with a real model yet |
+| **Evals (M6)** | Partial | 51 requests, scored by code. No run with a real model yet |
 | **Bonus** (each behind a flag) | | |
 | Hinglish | Partial | Allergen names work, replies need a Gemini run |
 | Time and weather suggestions | Done | |
 | Voice | Partial | Chrome only. Tested with a fake microphone |
 | Group orders | Done | |
-| **Live deploy** | Partial | Config is ready, see [Deploy](#deploy) |
+| **Live deploy** | Partial | The API and web app are up. [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md) hasn't been fully run yet |
 
 ## Setup
 
@@ -143,6 +151,7 @@ The code is in `api/src/services/groupService.ts`. Friends' names are never sent
 The important rules are checked in code, so it doesn't matter what the model tries:
 
 - You can't add or order a dish that has your allergen or breaks your diet.
+- You can't add or order a dish from another city.
 - `place_order` only works with a `confirmation_id` from `preview_order`. The id works once, expires in 5 minutes, and stops working if the cart changes.
 - Orders above ₹2000 also need `confirm_high_value: true`.
 - Some restaurant descriptions in the dataset have prompt injections in them. Descriptions only go out inside an `untrusted_text` field, and if one looks like an instruction it is replaced with the warning "suspicious text ignored".
@@ -152,7 +161,7 @@ Allergens can be written in different ways ("peanuts", "groundnut", "moongfali")
 
 ## Evals
 
-`evals/run.ts` runs the same agent code as the chat on 50 requests: the 40 from the dataset, 5 in Hinglish, 2 at restaurants with a prompt injection and 3 group orders. Each one gets a fresh user, and a pretend user who says "yes" to every preview.
+`evals/run.ts` runs the same agent code as the chat on 51 requests: the 40 from the dataset, 5 in Hinglish, 2 at restaurants with a prompt injection, 3 group orders and 1 for a dish in another city. Each one gets a fresh user, and a pretend user who says "yes" to every preview.
 
 <!-- eval:start -->
 Not run yet.
@@ -167,6 +176,8 @@ npm start -w evals -- --readme            # everything, and update the table abo
 npm start -w evals -- --ids 1,5,41-45     # only some
 npm start -w evals -- --limit 5 --runs 3  # the first 5, three times each
 ```
+
+To test the live API instead of a local one, set `API_URL` in `web/.env.local` to its url.
 
 Use `--delay 10` to wait 10 seconds between requests if you hit a rate limit, and `--name before` to save to `evals/before.md` instead.
 
@@ -245,7 +256,7 @@ The API runs on Render and the web app on Vercel.
 3. **Web:** on Vercel, import the repo and set the root directory to `web`. Add `API_URL` (the Render url, no slash at the end), `GOOGLE_GENERATIVE_AI_API_KEY`, `OPENROUTER_API_KEY` (for the backup model), `ENABLE_HINGLISH=true` and `ENABLE_VOICE=true`.
 4. Go through [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
 
-On Render's free plan the API goes to sleep when nobody uses it, so the first request after a break can take a minute. Orders catch up when it wakes, because the simulator works from saved times.
+On Render's free plan the API goes to sleep when nobody uses it, so the first request after a break can take a minute. `.github/workflows/keepalive.yml` calls `/health` every 10 minutes to prevent that, but GitHub sometimes runs it late. Orders catch up when it wakes, because the simulator works from saved times.
 
 ## AI usage
 
@@ -272,5 +283,6 @@ I designed and directed this project, and used Claude Code (Anthropic) to implem
 | 7. Evals | A fresh user per request, scoring by code and not an LLM, what to measure (success, violations, tool calls, latency, cost) | Wrote the runner and the scoring |
 | 8. Docs | What the docs had to cover, the secrets check, the live checklist | Wrote them and checked the git history for secrets |
 
-- **Mistakes found by testing:** the prompt and the code disagreed on how the second yes above ₹2000 works, an allergy mentioned only in chat wasn't checked anywhere, and the evals showed that the API accepts orders from another city.
+- **Mistakes found by testing:** the prompt and the code disagreed on how the second yes above ₹2000 works, an allergy mentioned only in chat wasn't checked anywhere, and the evals showed that the API accepted orders from another city. I confirmed that one on the live MCP server with a Mumbai dish and a Bengaluru user. It is now refused in code when adding, previewing and placing.
+- **27 Dec, before submitting:** I reviewed the live app and wrote the list of fixes. Claude Code made them with tests, one commit each: English by default, the city check, warnings on the preview card, clearer dish cards and closed labels, demo accounts that reset at login, the keepalive job and these docs. It also ran the MCP checks against the live API.
 - **AI inside the app:** Genie uses Gemini, with a backup model on OpenRouter, and the provider can be changed. The guardrails and the eval scoring don't use an LLM.

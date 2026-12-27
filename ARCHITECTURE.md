@@ -96,6 +96,7 @@ All in `api/src/services/guardrails.ts`, called by the services.
 |---|---|
 | Allergens | Names are normalised first ("moongfali", "groundnut" and "Peanuts" are all `peanut`), then compared with the dish. Unknown names are rejected, not ignored |
 | Diet | Uses `veg_type` and `jain_friendly` from the database, never what the model says |
+| City | The restaurant must be in the city the food goes to, checked in `cartService.ts`. In a group order that's the host's city |
 | When | On add, on preview and on place, because profiles and dishes can change in between |
 | Above ₹2000 | Needs `confirm_high_value` |
 | Budget | A warning in the preview, not a block |
@@ -124,5 +125,4 @@ The injection filter is a word list, so someone could word around it. That's fin
 - There's no rate limit on login, signup or test tokens.
 - Signup doesn't check that the email is real.
 - An allergy that's only mentioned in chat is checked only if the model passes it on. Allergies in the profile are always checked.
-- The API accepts orders from a restaurant in another city. Genie is told not to do that, but it's not blocked.
 - Chats aren't saved, so a page refresh clears them. The cart and orders stay.
