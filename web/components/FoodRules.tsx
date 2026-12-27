@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { rupees } from "../lib/toolSummary";
 import { ALLERGENS, DIETS, type Profile } from "./ProfileFields";
+import { VegMark, type VegType } from "./VegMark";
+
+const MARKS: Record<string, VegType> = { veg: "veg", jain: "veg", eggetarian: "egg", nonveg: "nonveg" };
 
 // The rules every dish is checked against, always in view.
 export function FoodRules() {
@@ -22,9 +25,8 @@ export function FoodRules() {
   ];
   return (
     <Link href="/profile" className="rules" aria-label={`Your food rules: ${rules.join(", ")}. Change them`}>
-      {rules.map((rule) => (
-        <span key={rule}>{rule}</span>
-      ))}
+      <VegMark type={MARKS[profile.diet]} />
+      {rules.join(", ")}
     </Link>
   );
 }

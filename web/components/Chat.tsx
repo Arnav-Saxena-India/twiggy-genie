@@ -19,7 +19,11 @@ import { ToolCard } from "./ToolCard";
 import { VoiceControls } from "./VoiceControls";
 
 const CART_TOOLS = ["add_to_cart", "remove_from_cart", "view_cart", "preview_order", "place_order"];
-const IDEAS = ["Something spicy under ₹300", "A light lunch, no onion", "My usual"];
+const IDEAS = [
+  { hindi: "तीखा", text: "Something spicy under ₹300" },
+  { hindi: "हल्का", text: "A light lunch, no onion" },
+  { hindi: "हमेशा वाला", text: "My usual" },
+];
 
 export function Chat({ voice }: { voice: boolean }) {
   const [readAloud, setReadAloud] = useState(true);
@@ -94,10 +98,12 @@ export function Chat({ voice }: { voice: boolean }) {
           {messages.length === 0 && (
             <div className="start">
               <h2>What do you feel like eating?</h2>
-              <p>Tell Genie in your own words. Every dish is checked against your diet and allergies.</p>
-              {IDEAS.map((idea) => (
-                <button key={idea} className="idea" onClick={() => send(idea)}>
-                  {idea}
+              {IDEAS.map(({ hindi, text }) => (
+                <button key={text} onClick={() => send(text)}>
+                  <span className="hindi" lang="hi" aria-hidden="true">
+                    {hindi}
+                  </span>
+                  {text}
                 </button>
               ))}
             </div>
@@ -145,7 +151,7 @@ export function Chat({ voice }: { voice: boolean }) {
         {steps.length > 0 && (
           <div className="steps">
             {steps.map((step) => (
-              <button key={step} className="idea" onClick={() => send(step)}>
+              <button key={step} className="quiet" onClick={() => send(step)}>
                 {step}
               </button>
             ))}

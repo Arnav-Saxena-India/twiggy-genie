@@ -16,7 +16,7 @@ export function PreviewCard({ preview, busy, onConfirm, onChange }: Props) {
       </p>
       <p>To {preview.delivery_address}</p>
       <div className="actions">
-        <button disabled={busy} onClick={onConfirm}>
+        <button className="go" disabled={busy} onClick={onConfirm}>
           Place order, {rupees(preview.total)}
         </button>
         <button className="quiet" disabled={busy} onClick={onChange}>

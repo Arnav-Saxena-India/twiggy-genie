@@ -5,7 +5,7 @@ import "./globals.css";
 
 // both fonts also cover Hindi
 const khand = Khand({ subsets: ["latin", "devanagari"], weight: "600", variable: "--font-sign" });
-const mukta = Mukta({ subsets: ["latin", "devanagari"], weight: ["400", "600"], variable: "--font-body" });
+const mukta = Mukta({ subsets: ["latin", "devanagari"], weight: ["400", "500", "600"], variable: "--font-body" });
 
 export const metadata: Metadata = {
   title: "Twiggy Genie",
