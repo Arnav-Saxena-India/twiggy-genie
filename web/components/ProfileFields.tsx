@@ -1,4 +1,7 @@
+import { VegMark, type VegType } from "./VegMark";
+
 export type Profile = {
+  email: string;
   name: string;
   address: string;
   city: string;
@@ -8,7 +11,12 @@ export type Profile = {
 };
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-export const DIETS: Record<string, string> = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-vegetarian" };
+export const DIETS: Record<string, { label: string; hint: string; mark: VegType }> = {
+  veg: { label: "Vegetarian", hint: "No meat, fish or egg", mark: "veg" },
+  jain: { label: "Jain", hint: "Only Jain-friendly dishes", mark: "veg" },
+  eggetarian: { label: "Eggetarian", hint: "Vegetarian and egg", mark: "egg" },
+  nonveg: { label: "Non-vegetarian", hint: "Everything", mark: "nonveg" },
+};
 export const ALLERGENS: Record<string, string> = {
   gluten: "Gluten",
   dairy: "Milk",
@@ -58,20 +66,23 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
 export function DietFields({ profile }: { profile?: Profile }) {
   return (
     <>
-      <label>
-        Diet
-        <select name="diet" defaultValue={profile?.diet}>
-          {Object.entries(DIETS).map(([value, label]) => (
-            <option key={value} value={value}>
+      <fieldset className="diets">
+        <legend>What do you eat?</legend>
+        {Object.entries(DIETS).map(([value, { label, hint, mark }]) => (
+          <label key={value}>
+            <input type="radio" name="diet" value={value} defaultChecked={value === (profile?.diet ?? "veg")} />
+            <VegMark type={mark} />
+            <span>
               {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <fieldset>
-        <legend>Allergies</legend>
+              <small>{hint}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="allergies">
+        <legend>Any allergies?</legend>
         {Object.entries(ALLERGENS).map(([value, label]) => (
-          <label key={value} className="check">
+          <label key={value}>
             <input type="checkbox" name="allergens" value={value} defaultChecked={profile?.allergens.includes(value)} />
             {label}
           </label>

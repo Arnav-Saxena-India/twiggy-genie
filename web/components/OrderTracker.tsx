@@ -5,7 +5,7 @@ import { type LiveOrder, STEPS } from "../lib/useLiveEvents";
 export function OrderTracker({ orders }: { orders: LiveOrder[] }) {
   const statuses = Object.keys(STEPS);
   return (
-    <div role="status">
+    <div role="status" className="trackers">
       {orders.map(({ id, status, details }) => (
         <div key={id} className={status === "DELIVERED" ? "tracker delivered" : "tracker"}>
           <strong>

@@ -1,73 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { rupees } from "../lib/toolSummary";
-import type { LiveOrder } from "../lib/useLiveEvents";
-import { BillSplit, type Share } from "./BillSplit";
+import { useApp } from "./AppProvider";
+import { BillSplit } from "./BillSplit";
+import { Checkout } from "./Checkout";
 import { HostControls } from "./HostControls";
 import { Receipt } from "./Receipt";
-import { VegMark, type VegType } from "./VegMark";
+import { Stepper } from "./Stepper";
+import { VegMark } from "./VegMark";
 
-type Cart = {
-  restaurant: { name: string } | null;
-  items: {
-    id: string;
-    name: string;
-    vegType: VegType;
-    qty: number;
-    lineTotal: number;
-    addedBy: { name: string };
-    addedByFriend: boolean;
-  }[];
-  deliveryFee: number;
-  total: number;
-  split: Share[];
-};
-
-// The bill. Loads again whenever refreshKey changes.
-export function CartPanel({ refreshKey, lastOrder }: { refreshKey: number; lastOrder?: LiveOrder }) {
-  const [cart, setCart] = useState<Cart>();
-  const [failed, setFailed] = useState(false);
-  const [groupChanges, setGroupChanges] = useState(0);
-  const [open, setOpen] = useState(false); // only matters on phones
-
-  useEffect(() => {
-    let outdated = false; // a newer request has started, so ignore this one
-    fetch("/api/backend/cart")
-      .then(async (res) => {
-        if (res.status === 401) window.location.href = "/login";
-        if (!res.ok) throw new Error("Could not load the cart");
-        const data = await res.json();
-        if (outdated) return;
-        setCart(data.cart);
-        setFailed(false);
-      })
-      .catch(() => !outdated && setFailed(true));
-    return () => {
-      outdated = true;
-    };
-  }, [refreshKey, groupChanges]);
-
+// The bill. In the chat it is read-only, because there Genie changes the cart and asks before ordering.
+export function CartPanel({ checkout }: { checkout?: boolean }) {
+  const { cart, cartFailed, busy, setQty, loadCart, orders } = useApp();
+  const lastOrder = orders.at(-1);
   const empty = cart?.items.length === 0;
   const receipt = empty && lastOrder?.details && lastOrder.status !== "CANCELLED";
+  const signature = cart?.items.map((item) => `${item.id}:${item.qty}`).join();
 
   return (
-    <aside className={open ? "bill open" : "bill"} aria-label="Your cart">
-      <button className="bill-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? "Hide bill" : "Show bill"} <strong>{rupees(cart?.total ?? 0)}</strong>
-      </button>
+    <aside className="bill" aria-label="Your cart">
       <div className="bill-body">
         {receipt ? <Receipt order={lastOrder} /> : <h2>{cart?.restaurant?.name ?? "Your bill"}</h2>}
-        {failed && <p role="alert">Could not load your cart. It will try again after the next change.</p>}
-        {empty && !receipt && <p>Nothing here yet. Tell Genie what you feel like eating.</p>}
-        {cart && cart.items.length > 0 && (
+        {cartFailed && (
+          <p role="alert">
+            Could not load your cart.{" "}
+            <button className="plain" onClick={loadCart}>
+              Try again
+            </button>
+          </p>
+        )}
+        {empty && !receipt && <p>Nothing here yet. Add a dish or tell Genie what you feel like eating.</p>}
+        {cart && !empty && (
           <>
             <ul>
               {cart.items.map((item) => (
                 <li key={item.id}>
                   <VegMark type={item.vegType} />
                   <span>
-                    {item.name} × {item.qty} {item.addedByFriend && <small>{item.addedBy.name}</small>}
+                    {item.name}
+                    {!checkout && ` × ${item.qty}`} {item.addedByFriend && <small>{item.addedBy.name}</small>}
+                    {checkout && (
+                      <Stepper name={item.name} qty={item.qty} disabled={busy} onChange={(qty) => setQty(item.id, qty)} />
+                    )}
                   </span>
                   <span className="amount">{rupees(item.lineTotal)}</span>
                 </li>
@@ -85,9 +59,10 @@ export function CartPanel({ refreshKey, lastOrder }: { refreshKey: number; lastO
               </span>
             </p>
             <BillSplit split={cart.split} />
+            {checkout && <Checkout key={signature} />}
           </>
         )}
-        <HostControls refreshKey={refreshKey} onChange={() => setGroupChanges((count) => count + 1)} />
+        <HostControls refreshKey={signature} onChange={loadCart} />
       </div>
     </aside>
   );

@@ -1,5 +1,7 @@
+import { dishPhoto } from "../lib/food";
 import type { DishPick } from "../lib/nextSteps";
 import { rupees } from "../lib/toolSummary";
+import { Photo } from "./Photo";
 import { VegMark } from "./VegMark";
 
 // Adding goes through Genie like any other message, so every dish is still checked.
@@ -9,9 +11,9 @@ export function DishCards({ dishes, onAdd }: { dishes: DishPick[]; onAdd: (dish:
     <ul className="menu dishes" aria-label="Dishes you can add">
       {dishes.map((dish) => (
         <li key={dish.id}>
-          {dish.vegType ? <VegMark type={dish.vegType} /> : <span />}
+          <Photo src={dishPhoto(dish.name)} />
           <span>
-            {dish.name}
+            {dish.vegType && <VegMark type={dish.vegType} />} {dish.name}
             <small>
               {dish.restaurant}
               {dish.rating !== undefined && `, rated ${dish.rating}`}

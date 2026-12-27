@@ -104,6 +104,16 @@ export async function cancelOrder(user: AuthUser, orderId: string) {
   return trackOrder(user, orderId);
 }
 
+// The latest orders, newest first.
+export function getOrderHistory(user: AuthUser) {
+  return prisma.order.findMany({
+    where: { userId: user.id },
+    orderBy: { placedAt: "desc" },
+    take: 20,
+    include: orderDetails,
+  });
+}
+
 // Orders from the last hour, so a chat that just opened can show where they are.
 export function getRecentOrders(user: AuthUser) {
   return prisma.order.findMany({

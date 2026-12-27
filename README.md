@@ -3,7 +3,7 @@
 Food ordering you can talk to. There's a normal REST API for restaurants, carts and orders, and an MCP server on top of it so an AI agent can order food for you, without being able to break your diet or allergy rules.
 
 - `api/` - Express, Prisma and Postgres (Neon). The MCP server lives here too, at `/mcp`
-- `web/` - Genie, the chat app (Next.js and the Vercel AI SDK). It uses the same MCP server as everyone else
+- `web/` - the food app (Next.js): browse restaurants, order, track, and Genie, the chat (Vercel AI SDK). Genie uses the same MCP server as everyone else
 - `evals/` - runs Genie on 50 test requests and scores what it did
 
 How it's built and why: [ARCHITECTURE.md](ARCHITECTURE.md). How to check the live site: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
@@ -20,6 +20,8 @@ How it's built and why: [ARCHITECTURE.md](ARCHITECTURE.md). How to check the liv
 | Order lifecycle with a simulator | Done | PLACED to DELIVERED in about 3 minutes |
 | Closed restaurants can't take orders | Done | |
 | Test tokens (`POST /api/eval/token`) | Done | |
+| **App** | | |
+| Browse, search, menus, cart, checkout, order history, profile | Done | Tested in Chrome against the real API |
 | **MCP server** | | |
 | The 8 required tools, bearer token per user | Done | Plus `remove_from_cart`, `get_usual` and `get_suggestions` |
 | Works in MCP Inspector | Done | |
@@ -92,11 +94,14 @@ If `OPENROUTER_API_KEY` is set and the main model fails to start a reply (overlo
 
 How it works:
 
+- Home, menus, cart and orders use the REST API. Genie is on its own page and uses the MCP tools. Both change the same cart, and the chat stays open while you browse.
+- Menus put dishes you can't have last, with the reason. The API decides that, not the page.
 - The login token is kept in an httpOnly cookie. The browser only talks to Next.js, which adds the token and calls the API.
 - `web/app/api/chat/route.ts` connects to `/mcp` with that token and gives the tools to the model.
 - Genie has to show a preview and wait for your reply before it can order. The prompt says so, but `web/lib/confirmGuard.ts` also checks it, so the model can't skip it.
 - Dishes Genie talks about show up as cards with an Add button. That button, "Place order" and the other suggestions only send a normal chat message, so they go through the same checks as typing.
-- Dark mode follows the device until you switch it.
+- Dark mode follows the device until you switch it on the profile page.
+- The dish photos are from Flickr and Wikimedia Commons under open licenses. They show the kind of dish, not a restaurant's own plate. Credits are on `/credits`, from `web/lib/photoCredits.json`.
 - Every tool call shows up as a card you can open. The pink bill is your real cart, loaded again after every cart tool.
 - Order status comes from `GET /api/orders/events` (server-sent events). This only works with one API server, because the events are kept in memory.
 

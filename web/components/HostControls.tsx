@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type Group = { shareCode: string; status: "OPEN" | "LOCKED"; expiresAt: string };
 
 // The host's side of a group order: share the link, lock it, end it.
-export function HostControls({ refreshKey, onChange }: { refreshKey: number; onChange: () => void }) {
+export function HostControls({ refreshKey, onChange }: { refreshKey?: string; onChange: () => void }) {
   const [group, setGroup] = useState<Group | null>();
   const [message, setMessage] = useState("");
 

@@ -1,6 +1,6 @@
 /*
   Painted shop signs and carbon-copy bill books.
-  Steel grey everywhere, yellow only on sign plates and "Place order", pink only on the bill.
+  The food photos carry the color. Yellow is only for sign plates and "Place order", pink only for the bill.
 */
 :root {
   color-scheme: light dark;
@@ -61,13 +61,33 @@ h3 {
 }
 
 /* a painted sign plate, with the thin line sign painters put inside the edge */
-h1,
+.plate,
+.board,
 .start {
   border-radius: 8px;
   outline: 1px solid var(--sign-ink);
   outline-offset: -5px;
   background: var(--sign);
   color: var(--sign-ink);
+}
+
+.plate {
+  width: fit-content;
+  margin: 0;
+  padding: 0.5rem 0.875rem 0.25rem;
+  border-radius: 6px;
+  outline-offset: -3px;
+  font: 600 1.5rem/1.1 var(--font-sign), sans-serif;
+  text-decoration: none;
+}
+
+.plate:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+h1 {
+  font-size: 2.25rem;
 }
 
 a {
@@ -184,9 +204,7 @@ input[type="checkbox"] {
 }
 
 .page h1 {
-  margin-bottom: 2rem;
-  padding: 1.75rem 1.5rem 1.5rem;
-  font-size: 2.5rem;
+  margin-bottom: 1.5rem;
 }
 
 .page-form {
@@ -195,12 +213,88 @@ input[type="checkbox"] {
 }
 
 .page-form fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.page-form legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.page-form label > small {
+  display: block;
+}
+
+/* pick one diet, any allergies */
+.diets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.5rem;
+}
+
+/* float makes the legend a normal grid item, so the gap works */
+.diets legend {
+  float: left;
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.diets label,
+.allergies label {
+  position: relative;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.diets label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-weight: 500;
+}
+
+.diets small {
+  display: block;
+  font-weight: 400;
+}
+
+.allergies label {
+  display: inline-block;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.375rem 1rem;
+}
+
+/* still there for the keyboard and screen readers, the whole box shows the choice */
+.diets input,
+.allergies input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.diets label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.allergies label:has(:checked) {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--button-ink);
+}
+
+.diets label:has(:focus-visible),
+.allergies label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .check {
@@ -209,52 +303,284 @@ input[type="checkbox"] {
   gap: 0.5rem;
 }
 
-/* chat */
+/* photos of food, the brightest thing on every page */
 
-.layout {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 21rem;
-  gap: 0 2.5rem;
-  height: 100dvh;
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: 0 1.5rem;
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: var(--raised);
+  object-fit: cover;
 }
 
-header {
-  grid-column: 1 / -1;
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the frame around every page */
+
+.app {
+  --top: 4.5rem;
+  --below: 0rem;
+}
+
+.top {
+  position: sticky;
+  z-index: 2;
+  top: 0;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 0;
+  gap: 1.5rem;
+  height: var(--top);
+  padding: 0 max(1.5rem, calc((100vw - 74rem) / 2));
+  border-bottom: 1px solid var(--line);
+  background: var(--page);
 }
 
-header h1 {
-  padding: 0.5rem 0.875rem 0.25rem;
-  border-radius: 6px;
-  outline-offset: -3px;
-  font-size: 1.5rem;
-}
-
-nav {
+.place {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0.5rem;
+  min-width: 0;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.place span {
+  min-width: 0;
+}
+
+.place strong {
+  font-weight: 600;
+}
+
+.place small {
+  display: block;
+  overflow: hidden;
+  max-width: 16rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top nav {
+  display: flex;
+  gap: 0.25rem;
   margin-left: auto;
 }
 
-nav a,
-nav .plain,
-.rules {
+.top nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
   color: var(--second);
   text-decoration: none;
 }
 
-nav a:hover,
-nav .plain:hover,
-.rules:hover {
+.top nav a:hover {
   color: var(--ink);
+}
+
+.top nav [aria-current] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.cart-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.cart-link b {
+  position: absolute;
+  top: 0.125rem;
+  right: 0;
+  min-width: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: 0.625rem;
+  background: var(--sign);
+  color: var(--sign-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+  animation: arrive 0.35s var(--ease);
+}
+
+.cart-bar {
+  display: none;
+}
+
+.notice {
+  position: fixed;
+  z-index: 3;
+  bottom: calc(var(--below) + 1.5rem);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  background: var(--button);
+  color: var(--button-ink);
+  transform: translateX(-50%);
+}
+
+.notice:empty {
+  display: none;
+}
+
+.home,
+.with-bill,
+.profile,
+.narrow {
+  width: min(74rem, 100% - 3rem);
+  margin: 0 auto;
+  padding: 1.5rem 0 4rem;
+}
+
+.narrow {
+  max-width: 46rem;
+}
+
+.narrow h1 {
+  margin-bottom: 1.5rem;
+}
+
+/* home */
+
+.home > section {
+  margin-bottom: 2.5rem;
+}
+
+.home h2 {
+  font-size: 1.75rem;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  overflow: hidden;
+}
+
+.board > div {
+  padding: 2.5rem;
+}
+
+.board h1 {
+  max-width: 12ch;
+  font-size: clamp(2.75rem, 5.5vw, 4.25rem);
+  line-height: 0.95;
+}
+
+.board > .photo {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-left: 2px solid var(--sign-ink);
+  border-radius: 0;
+}
+
+/* the photo fills the plate, so the thin line would cut through it */
+.board {
+  outline: 0;
+}
+
+.board form {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 34rem;
+  margin: 1.75rem 0 0.75rem;
+}
+
+.board input:not([type="checkbox"]) {
+  min-height: 3rem;
+  border-color: var(--sign-ink);
+  background: #fff;
+}
+
+.board input::placeholder {
+  color: #4a5354;
+}
+
+.board form button {
+  flex: none;
+  background: var(--sign-ink);
+  color: #fff;
+}
+
+.board :focus-visible {
+  outline-color: var(--sign-ink);
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+}
+
+.ideas button {
+  min-height: 2rem;
+  padding: 0;
+  background: none;
+  color: inherit;
   text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cuisines {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(6.5rem, 1fr));
+  gap: 1rem;
+  overflow-x: auto;
+  margin: 1rem -0.5rem 0;
+  padding: 0.25rem 0.5rem 0.5rem;
+  list-style: none;
+}
+
+.cuisines button {
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.cuisines .photo {
+  aspect-ratio: 1;
+  margin-bottom: 0.5rem;
+  border-radius: 50%;
+}
+
+.cuisines [aria-pressed="true"] {
+  font-weight: 600;
+}
+
+.cuisines [aria-pressed="true"] .photo {
+  box-shadow:
+    0 0 0 3px var(--page),
+    0 0 0 6px var(--sign);
+}
+
+.places-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
 }
 
 /* what every dish is checked against */
@@ -262,6 +588,397 @@ nav .plain:hover,
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  color: var(--second);
+  text-decoration: none;
+}
+
+.rules:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 18rem;
+}
+
+.search .icon {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  color: var(--second);
+}
+
+.search input:not([type="checkbox"]) {
+  padding-left: 2.5rem;
+}
+
+.chip {
+  min-height: 2.75rem;
+  border: 1px solid var(--edge);
+  background: none;
+  color: inherit;
+  font-weight: 400;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--button-ink);
+}
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 2rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places a {
+  display: block;
+  text-decoration: none;
+}
+
+.places a > span {
+  display: block;
+  color: var(--second);
+}
+
+.places .photo {
+  margin-bottom: 0.75rem;
+  transition: opacity 0.15s var(--ease);
+}
+
+.places a:hover .photo {
+  opacity: 0.88;
+}
+
+.places .place-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink);
+  font-size: 1.1875rem;
+}
+
+.place-name strong {
+  font-weight: 600;
+}
+
+.closed .photo {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.rating {
+  flex: none;
+  padding: 0 0.5rem;
+  border-radius: 4px;
+  background: var(--veg);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0 2rem;
+}
+
+.empty p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* a restaurant's menu, with the bill next to it */
+
+.with-bill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 2.5rem;
+}
+
+.with-bill > .bill {
+  position: sticky;
+  top: calc(var(--top) + 1.5rem);
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--second);
+}
+
+.banner {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.banner h1 {
+  margin-bottom: 0.5rem;
+  font-size: 2.75rem;
+}
+
+.banner p {
+  margin: 0 0 0.25rem;
+}
+
+.banner button {
+  margin-top: 0.75rem;
+}
+
+.with-bill .filters + .note {
+  padding: 0;
+}
+
+.dish {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.dish h2 {
+  font-size: 1.5rem;
+}
+
+.dish ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dish li {
+  display: grid;
+  grid-template-columns: 1rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+}
+
+.dish li strong {
+  margin-left: 0.5rem;
+  font-weight: 600;
+}
+
+.dish small {
+  display: block;
+}
+
+.dish.blocked .photo {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.dish.blocked h2 {
+  color: var(--second);
+}
+
+.add,
+.stepper {
+  width: 6.5rem;
+}
+
+.add {
+  border: 1px solid var(--good);
+  background: var(--surface);
+  color: var(--good);
+  font-weight: 600;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 6px;
+  background: var(--button);
+  color: var(--button-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper button {
+  width: 2.25rem;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.25rem;
+}
+
+/* orders */
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 6rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.history a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.history a:hover {
+  text-decoration: underline;
+}
+
+.history p {
+  margin: 0;
+}
+
+.history-side {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+}
+
+/* profile */
+
+.profile {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 36rem);
+  align-items: start;
+  gap: 4rem;
+}
+
+.profile > aside {
+  position: sticky;
+  top: calc(var(--top) + 1.5rem);
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+
+.profile h1 {
+  margin-top: 1rem;
+}
+
+.profile aside p {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--second);
+}
+
+.profile nav {
+  display: grid;
+  width: 100%;
+  margin: 1.5rem 0 1rem;
+}
+
+.profile nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.profile nav a:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.profile nav a:hover {
+  text-decoration: underline;
+}
+
+.profile aside .plain {
+  padding: 0.25rem 0;
+}
+
+.initial {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  padding-top: 0.375rem;
+  border-radius: 50%;
+  background: var(--sign);
+  color: var(--sign-ink);
+  font: 600 2.75rem/1 var(--font-sign), sans-serif;
+}
+
+.save {
+  position: sticky;
+  bottom: var(--below);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  background: var(--page);
+}
+
+/* login and signup, next to a table full of food */
+
+.auth {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100dvh;
+}
+
+.spread {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / 1fr 1fr;
+  gap: 4px;
+  height: 100dvh;
+}
+
+.spread .photo {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.auth-form {
+  align-self: center;
+  width: min(30rem, 100%);
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+}
+
+.auth-form h1 {
+  margin: 2rem 0 1.5rem;
+}
+
+/* chat */
+
+.genie {
+  height: calc(100dvh - var(--top) - var(--below));
+  padding-bottom: 0;
+}
+
+.genie > .bill {
+  position: static;
 }
 
 .chat {
@@ -277,41 +994,38 @@ nav .plain:hover,
 
 /* the sign board */
 .start {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
   padding: 2rem;
 }
 
-.start h2 {
+.start h1 {
   max-width: 11ch;
-  margin-bottom: auto;
-  padding-bottom: 2rem;
-  font-size: clamp(3rem, 7vw, 5.25rem);
-  line-height: 0.92;
+  font-size: clamp(2.75rem, 6vw, 4.5rem);
+  line-height: 0.95;
+}
+
+.start p {
+  max-width: 34rem;
+  margin: 1rem 0 1.5rem;
+  font-size: 1.125rem;
 }
 
 .start button {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0 1.5rem;
-  padding: 0.75rem 0 0.5rem;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.5rem 0;
   border-top: 2px solid var(--sign-ink);
   border-radius: 0;
   background: none;
   color: inherit;
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
   text-align: left;
 }
 
 .start button:hover:not(:disabled) {
-  background: var(--sign-ink);
-  box-shadow:
-    -0.75rem 0 var(--sign-ink),
-    0.75rem 0 var(--sign-ink);
-  color: var(--sign);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   opacity: 1;
 }
 
@@ -319,8 +1033,9 @@ nav .plain:hover,
   outline-color: var(--sign-ink);
 }
 
-.hindi {
-  font: 600 2.25rem/1.3 var(--font-sign), sans-serif;
+.start .photo {
+  width: 4.5rem;
+  border-radius: 6px;
 }
 
 .message {
@@ -450,7 +1165,7 @@ nav .plain:hover,
 }
 
 .dishes li {
-  grid-template-columns: 1rem 1fr auto auto;
+  grid-template-columns: 5rem 1fr auto auto;
   font-size: 1.0625rem;
   font-weight: 500;
 }
@@ -461,8 +1176,17 @@ nav .plain:hover,
 
 /* the delivery, as stops on a route */
 
+.trackers:empty {
+  display: none;
+}
+
+.dishes .mark {
+  display: inline-grid;
+  vertical-align: -0.125rem;
+}
+
 .tracker {
-  max-width: 40rem;
+  max-width: 46rem;
   margin-bottom: 1.5rem;
   padding: 1rem;
   border-radius: 8px;
@@ -676,12 +1400,8 @@ nav .plain:hover,
 
 .bill {
   align-self: start;
-  max-height: calc(100dvh - 5.5rem);
+  max-height: calc(100dvh - var(--top) - 3rem);
   overflow-y: auto;
-}
-
-.bill-toggle {
-  display: none;
 }
 
 .bill-body {
@@ -708,9 +1428,40 @@ nav .plain:hover,
   color: inherit;
 }
 
-.bill-body button:not(.plain) {
+.bill-body .stepper {
+  display: flex;
+  margin-top: 0.25rem;
   background: var(--bill-ink);
   color: #fff;
+}
+
+.bill-body .stepper button {
+  min-height: 2rem;
+}
+
+.checkout {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.checkout button {
+  min-height: 3rem;
+}
+
+.cart-page .bill {
+  max-height: none;
+}
+
+.bill-body button:not(.plain, .go) {
+  background: var(--bill-ink);
+  color: #fff;
+}
+
+.bill-body .host > button {
+  border: 1px solid currentColor;
+  background: none;
+  color: inherit;
 }
 
 .bill-body input {
@@ -818,39 +1569,239 @@ nav .plain:hover,
   clip-path: circle(50%);
 }
 
+@media (max-width: 60rem) {
+  .with-bill {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* the cart has its own page here, and a bar at the bottom */
+  .with-bill > .bill {
+    display: none;
+  }
+
+  .cart-bar {
+    position: fixed;
+    z-index: 2;
+    bottom: calc(var(--below) + 0.5rem);
+    left: 50%;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    width: min(40rem, 100% - 1rem);
+    padding: 0.875rem 1rem;
+    border-radius: 8px;
+    background: var(--sign);
+    color: var(--sign-ink);
+    line-height: 1.25;
+    text-decoration: none;
+    transform: translateX(-50%);
+    animation: slide 0.35s var(--ease);
+  }
+
+  .cart-bar span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cart-bar strong {
+    flex: none;
+    font-weight: 600;
+  }
+
+  .home,
+  .with-bill,
+  .narrow {
+    padding-bottom: 8rem;
+  }
+
+  /* the chat has its input down there, and the cart icon at the top is enough */
+  .app:has(.genie) .cart-bar {
+    display: none;
+  }
+
+  .with-bill.genie {
+    padding-bottom: 0;
+  }
+}
+
 @media (max-width: 48rem) {
-  .layout {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  .app {
+    --top: 4rem;
+    --below: 4rem;
+  }
+
+  .top {
+    gap: 0.75rem;
     padding: 0 1rem;
   }
 
-  header {
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 0;
+  .cart-link {
+    margin-left: auto;
   }
 
-  nav {
-    gap: 1rem;
+  .place small {
+    max-width: 11rem;
   }
 
-  .rules {
-    order: 1;
+  .top nav {
+    position: fixed;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    gap: 0;
+    height: var(--below);
+    border-top: 1px solid var(--line);
+    background: var(--page);
+  }
+
+  .top nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    font-size: 0.8125rem;
+  }
+
+  .top nav [aria-current] {
+    background: none;
+    box-shadow: inset 0 3px 0 var(--sign);
+  }
+
+  .home,
+  .with-bill,
+  .profile,
+  .narrow {
+    width: calc(100% - 2rem);
+    padding-top: 1rem;
+  }
+
+  .home > section {
+    margin-bottom: 2rem;
+  }
+
+  .board {
+    grid-template-columns: 1fr;
+  }
+
+  .board > div {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .board > .photo {
+    display: none;
+  }
+
+  .cuisines {
+    grid-template-columns: repeat(8, 5rem);
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .search {
     flex-basis: 100%;
+  }
+
+  .chip {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.75rem;
     font-size: 0.9375rem;
   }
 
+  .banner {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .banner .photo {
+    aspect-ratio: 2;
+  }
+
+  .dish {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .dish .photo {
+    aspect-ratio: 1;
+  }
+
+  .dish li {
+    gap: 0.5rem;
+  }
+
+  .add,
+  .stepper {
+    width: 5.25rem;
+  }
+
+  .stepper button {
+    width: 1.75rem;
+  }
+
+  .history li {
+    grid-template-columns: 4rem 1fr auto;
+  }
+
+  .history .photo {
+    aspect-ratio: 1;
+  }
+
+  .profile {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding-bottom: 5rem;
+  }
+
+  .profile > aside {
+    position: static;
+  }
+
+  .auth {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+
+  .spread {
+    position: static;
+    grid-template: 7rem / repeat(3, 1fr);
+    height: auto;
+  }
+
+  .spread .photo:nth-child(n + 4) {
+    display: none;
+  }
+
+  .auth-form {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .auth-form h1 {
+    margin: 1.25rem 0;
+  }
+
   .start {
-    padding: 1.5rem 1.25rem 1rem;
+    padding: 1.5rem 1.25rem;
   }
 
   .start button {
-    font-size: 1rem;
+    font-size: 1.0625rem;
   }
 
-  .hindi {
-    flex-basis: 100%;
-    font-size: 1.75rem;
+  .dishes li {
+    grid-template-columns: 4rem 1fr auto;
+  }
+
+  .dishes button {
+    grid-column: 3;
+  }
+
+  .dishes .amount {
+    align-self: end;
   }
 
   .tracker li {
@@ -860,31 +1811,6 @@ nav .plain:hover,
   .page {
     padding-top: 2rem;
   }
-
-  .bill {
-    max-height: 60dvh;
-    margin: 0 -1rem;
-  }
-
-  .bill-toggle {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    min-height: 3rem;
-    border-radius: 0;
-    background: var(--bill);
-    color: var(--bill-ink);
-  }
-
-  .bill .bill-body {
-    display: none;
-    mask: none;
-  }
-
-  .bill.open .bill-body {
-    display: block;
-  }
 }
 
 /* motion, only when something changed */
@@ -893,6 +1819,12 @@ nav .plain:hover,
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translate(-50%, 5rem);
   }
 }
 

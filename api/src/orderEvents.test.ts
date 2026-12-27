@@ -13,7 +13,8 @@ import { cancelOrder, placeOrder } from "./services/orderService.js";
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T06:30:00Z") });
 
 const server = app.listen(0);
-const eventsUrl = `http://localhost:${(server.address() as AddressInfo).port}/api/orders/events`;
+const apiUrl = `http://localhost:${(server.address() as AddressInfo).port}/api`;
+const eventsUrl = `${apiUrl}/orders/events`;
 const createdUserIds: string[] = [];
 
 async function createUser() {
@@ -68,4 +69,28 @@ test("the stream sends the current status, then changes, only for your own order
 
 test("the stream needs a token", async () => {
   assert.equal((await fetch(eventsUrl)).status, 401);
+});
+
+test("order history has your own orders, newest first", async () => {
+  const { user, token } = await createUser();
+  const { user: stranger } = await createUser();
+  await order(stranger);
+  const first = await order(user);
+  mock.timers.tick(1000);
+  const second = await order(user);
+
+  const res = await fetch(`${apiUrl}/orders`, { headers: { Authorization: `Bearer ${token}` } });
+  const { orders } = await res.json();
+  assert.deepEqual(orders.map((o: { id: string }) => o.id), [second.id, first.id]);
+  assert.equal(orders[0].items[0].dish.name, "Mysore Masala Dosa");
+  assert.equal((await fetch(`${apiUrl}/orders`)).status, 401);
+});
+
+test("the menu says why a dish isn't allowed", async () => {
+  const { token } = await createUser(); // vegetarian
+  const res = await fetch(`${apiUrl}/restaurants/R001/menu`, { headers: { Authorization: `Bearer ${token}` } });
+  const { dishes } = (await res.json()).restaurant;
+  const problem = (id: string) => dishes.find((dish: { id: string }) => dish.id === id).problem;
+  assert.equal(problem("D0001"), null);
+  assert.match(problem("D0002"), /does not fit your veg diet/);
 });

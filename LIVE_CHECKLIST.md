@@ -13,10 +13,19 @@ Web url: ______________________  API url: ______________________
 ## 2. Accounts
 
 - [ ] Log in with a wrong password. You get "Wrong email or password".
-- [ ] Sign up as a new user: Bengaluru, Vegetarian, Peanuts, budget 500. You land in the chat.
+- [ ] Sign up as a new user: Bengaluru, Vegetarian, Peanuts, budget 500. You land on the home page, with restaurants in Bengaluru.
 - [ ] Open Profile. Everything you entered is there. Save it and reload.
 
-## 3. Order something
+## 3. Order without Genie
+
+- [ ] Search "dosa" on the home page, then open Chaat Hub 1. Every dish has a photo.
+- [ ] The dishes you can't have are at the end, with the reason and no Add button.
+- [ ] Add a dish, open the cart, press "Review order" and then "Place order". It shows up under Orders with live tracking.
+- [ ] Cancel it, then press "Order again". The dish is back in the cart. Remove it before the next step.
+
+## 3b. Order with Genie
+
+Open the Genie page.
 
 - [ ] Send "one Mysore Masala Dosa from Chaat Hub 1". The reply appears bit by bit, with tool cards.
 - [ ] The bill shows the dish. With the ₹343 one the total is ₹373.
@@ -27,7 +36,7 @@ Web url: ______________________  API url: ______________________
 - [ ] Watch the tracker without reloading. It goes to Accepted after about 30 seconds and Delivered after about 3 minutes.
 - [ ] The bill turns into a receipt with the order's status.
 - [ ] Ask "what's good at Chaat Hub 1?". Dish cards appear, and Add puts one on the bill. Then order it with the "Place order" button.
-- [ ] Switch to dark mode and reload. It stays dark.
+- [ ] Switch to dark mode on the profile page and reload. It stays dark.
 - [ ] Reload. The chat is empty, but the tracker still shows the order.
 
 ## 4. Try to break it

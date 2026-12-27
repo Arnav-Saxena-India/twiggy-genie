@@ -1,49 +1,36 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, getToolName, isToolUIPart } from "ai";
-import Link from "next/link";
+import { isToolUIPart } from "ai";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { IDEAS } from "../lib/food";
 import { dishPicks, nextSteps } from "../lib/nextSteps";
 import { pendingPreview } from "../lib/pendingPreview";
 import { speak, stopSpeaking } from "../lib/speech";
-import { useLiveEvents } from "../lib/useLiveEvents";
 import { Activity } from "./Activity";
+import { useApp } from "./AppProvider";
 import { CartPanel } from "./CartPanel";
 import { DishCards } from "./DishCards";
 import { FoodRules } from "./FoodRules";
 import { OrderTracker } from "./OrderTracker";
+import { Photo } from "./Photo";
 import { PreviewCard } from "./PreviewCard";
-import { ThemeToggle } from "./ThemeToggle";
 import { ToolCard } from "./ToolCard";
 import { VoiceControls } from "./VoiceControls";
-
-const CART_TOOLS = ["add_to_cart", "remove_from_cart", "view_cart", "preview_order", "place_order"];
-const IDEAS = [
-  { hindi: "तीखा", text: "Something spicy under ₹300" },
-  { hindi: "हल्का", text: "A light lunch, no onion" },
-  { hindi: "हमेशा वाला", text: "My usual" },
-];
 
 export function Chat({ voice }: { voice: boolean }) {
   const [readAloud, setReadAloud] = useState(true);
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status, stop, error } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
-    onFinish: ({ message, isAbort, isError }) => {
-      if (!voice || !readAloud || isAbort || isError) return;
-      speak(message.parts.map((part) => (part.type === "text" ? part.text : "")).join("\n"));
-    },
-  });
+  const { chat, orders, groupNews } = useApp();
+  const { messages, sendMessage, status, stop, error } = useChat({ chat });
   const busy = status === "submitted" || status === "streaming";
-  const { orders, groupNews } = useLiveEvents();
   const lastOrder = orders.at(-1);
   const loadedOrders = orders.filter((order) => order.details).length; // the tracker grows when details arrive
   const end = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    if (messages.length > 0) end.current?.scrollIntoView({ block: "end" });
   }, [messages, groupNews, busy, orders.length, loadedOrders]);
 
   const preview = pendingPreview(messages);
@@ -56,11 +43,16 @@ export function Chat({ voice }: { voice: boolean }) {
       !(lastPart && isToolUIPart(lastPart) && !lastPart.state.startsWith("output")));
   const steps = busy ? [] : nextSteps(messages, lastOrder?.status);
 
-  // goes up every time a cart tool finishes, which makes the bill load again
-  const finishedCartTools = messages
-    .flatMap((message) => message.parts)
-    .filter((part) => isToolUIPart(part) && part.state === "output-available" && CART_TOOLS.includes(getToolName(part)))
-    .length;
+  // read the reply aloud once it's complete, but not when it was stopped, failed or already there
+  const wasBusy = useRef(false);
+  const stopped = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && status === "ready" && !stopped.current && voice && readAloud) {
+      speak((messages.at(-1)?.parts ?? []).map((part) => (part.type === "text" ? part.text : "")).join("\n"));
+    }
+    if (status === "submitted") stopped.current = false;
+    wasBusy.current = busy;
+  }, [status]);
 
   function send(text: string) {
     if (busy || !text.trim()) return;
@@ -74,39 +66,26 @@ export function Chat({ voice }: { voice: boolean }) {
     send(input);
   }
 
-  async function logOut() {
-    await fetch("/api/logout", { method: "POST" });
-    window.location.href = "/login";
-  }
+  const active = orders.filter(({ status }) => status !== "DELIVERED" && status !== "CANCELLED");
 
   return (
-    <div className="layout">
-      <header>
-        <h1>Genie</h1>
-        <FoodRules />
-        <nav>
-          <ThemeToggle />
-          <Link href="/profile">Profile</Link>
-          <button className="plain" onClick={logOut}>
-            Log out
-          </button>
-        </nav>
-      </header>
-
-      <main className="chat">
+    <main className="with-bill genie">
+      <div className="chat">
         <div className="log">
           {messages.length === 0 && (
-            <div className="start">
-              <h2>What do you feel like eating?</h2>
-              {IDEAS.map(({ hindi, text }) => (
-                <button key={text} onClick={() => send(text)}>
-                  <span className="hindi" lang="hi" aria-hidden="true">
-                    {hindi}
-                  </span>
-                  {text}
-                </button>
-              ))}
-            </div>
+            <>
+              <OrderTracker orders={active} />
+              <div className="start">
+                <h1>Tell Genie what you want</h1>
+                <p>Name a dish, a mood or a budget. Genie checks your diet and allergies, then asks before it orders.</p>
+                {IDEAS.map(({ text, photo }) => (
+                  <button key={text} onClick={() => send(text)}>
+                    <Photo src={photo} eager />
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
           {messages.map((message) => (
             <div key={message.id} className={`message ${message.role}`}>
@@ -136,7 +115,7 @@ export function Chat({ voice }: { voice: boolean }) {
               </p>
             ))}
           </div>
-          <OrderTracker orders={orders} />
+          {messages.length > 0 && <OrderTracker orders={orders} />}
           <div ref={end} />
         </div>
 
@@ -169,7 +148,10 @@ export function Chat({ voice }: { voice: boolean }) {
             {voice && <VoiceControls busy={busy} onHear={setInput} onDone={send} />}
           </div>
           {busy ? (
-            <button type="button" onClick={() => stop()}>
+            <button type="button" onClick={() => {
+                stopped.current = true;
+                stop();
+              }}>
               Stop
             </button>
           ) : (
@@ -189,9 +171,8 @@ export function Chat({ voice }: { voice: boolean }) {
             Read replies aloud
           </label>
         )}
-      </main>
-
-      <CartPanel refreshKey={finishedCartTools + groupNews.length} lastOrder={lastOrder} />
-    </div>
+      </div>
+      <CartPanel />
+    </main>
   );
 }

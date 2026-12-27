@@ -4,11 +4,15 @@ import { requireAuth } from "../middleware/auth.js";
 import { onGroupEvent, onOrderEvent } from "../orderEvents.js";
 import { orderParamsSchema, placeOrderSchema } from "../schemas.js";
 import { previewOrder } from "../services/confirmationService.js";
-import { cancelOrder, getRecentOrders, placeOrder, trackOrder } from "../services/orderService.js";
+import { cancelOrder, getOrderHistory, getRecentOrders, placeOrder, trackOrder } from "../services/orderService.js";
 
 export const ordersRouter = Router();
 
 ordersRouter.use(requireAuth);
+
+ordersRouter.get("/", async (req, res) => {
+  res.json({ orders: await getOrderHistory(req.user!) });
+});
 
 ordersRouter.post("/preview", async (req, res) => {
   res.json({ preview: await previewOrder(req.user!) });
