@@ -21,7 +21,7 @@ import { VoiceControls } from "./VoiceControls";
 export function Chat({ voice }: { voice: boolean }) {
   const [readAloud, setReadAloud] = useState(true);
   const [input, setInput] = useState("");
-  const { chat, orders, groupNews } = useApp();
+  const { chat, orders, groupNews, profile } = useApp();
   const { messages, sendMessage, status, stop, error } = useChat({ chat });
   const busy = status === "submitted" || status === "streaming";
   const lastOrder = orders.at(-1);
@@ -122,6 +122,7 @@ export function Chat({ voice }: { voice: boolean }) {
         {preview && (
           <PreviewCard
             preview={preview}
+            budget={profile?.defaultBudget}
             busy={busy}
             onConfirm={() => send("Yes, place the order")}
             onChange={() => field.current?.focus()}

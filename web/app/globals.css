@@ -1298,6 +1298,16 @@ input[type="checkbox"] {
   overflow-wrap: anywhere;
 }
 
+.warn {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* the bill stays pink in dark mode, so the light red would be hard to read */
+.bill-body .warn {
+  color: inherit;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

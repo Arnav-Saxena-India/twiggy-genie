@@ -1,5 +1,6 @@
 import type { CallToolResult } from "@ai-sdk/mcp";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
+import { rupees } from "./toolSummary";
 
 export type Preview = {
   confirmation_id: string;
@@ -9,7 +10,17 @@ export type Preview = {
   total: number;
   eta_minutes: number;
   delivery_address: string;
+  needs_high_value_confirm: boolean;
+  over_budget: boolean;
 };
+
+// The API works these out, the card only has to say them.
+export function previewWarnings(preview: Preview, budget?: number | null) {
+  const warnings: string[] = [];
+  if (preview.needs_high_value_confirm) warnings.push("Over ₹2,000 – I'll ask you to confirm the amount once more");
+  if (preview.over_budget) warnings.push(budget ? `Over your ${rupees(budget)} budget` : "Over your budget");
+  return warnings;
+}
 
 const CHANGES_CART = ["add_to_cart", "remove_from_cart", "place_order"];
 

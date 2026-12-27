@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ToolSet, UIMessage } from "ai";
 import { guardPlaceOrder } from "./confirmGuard";
-import { pendingPreview } from "./pendingPreview";
+import { type Preview, pendingPreview, previewWarnings } from "./pendingPreview";
 import { systemPrompt } from "./prompt";
 import { summariseTool } from "./toolSummary";
 
@@ -57,6 +57,29 @@ test("confirm_high_value only counts after a second yes", () => {
   const refused = genie("place_order"); // the API asks for the second yes
   (refused.parts[0] as any).output = { content: [], isError: true };
   const second = setup([...firstYes, refused, user("yes, go ahead")]);
+  second.run("place_order", { confirm_high_value: true });
+  assert.equal(second.sent[0].confirm_high_value, true);
+});
+
+test("the preview card warns about a high total and the budget", () => {
+  const preview = (needs_high_value_confirm: boolean, over_budget: boolean) => ({ needs_high_value_confirm, over_budget }) as Preview;
+  assert.deepEqual(previewWarnings(preview(true, true), 500), [
+    "Over ₹2,000 – I'll ask you to confirm the amount once more",
+    "Over your ₹500 budget",
+  ]);
+  assert.deepEqual(previewWarnings(preview(false, false), 500), []);
+});
+
+test("the Place order button on a high-value cart asks again, and the card stays", () => {
+  const pressed = [user("8 kadai paneer"), genie("preview_order"), user("Yes, place the order")];
+  const first = setup(pressed);
+  first.run("place_order", { confirm_high_value: true }); // even if the model says it's confirmed
+  assert.equal(first.sent[0].confirm_high_value, false); // so the API refuses it
+
+  const refused = genie("place_order");
+  (refused.parts[0] as any).output = { content: [], isError: true };
+  assert.ok(pendingPreview([...pressed, refused]));
+  const second = setup([...pressed, refused, user("Yes, place the order")]);
   second.run("place_order", { confirm_high_value: true });
   assert.equal(second.sent[0].confirm_high_value, true);
 });
